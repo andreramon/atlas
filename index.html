@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas Contingência</title>
+<meta name="theme-color" content="#141517">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE: sala de crise calma e precisa — instrumento, não alarme
+   IDEA: um painel de controle de turno: escala de risco, fila, livro de registro
+   PICTURE: a régua de prazos (vencidos → 7 dias) com ponteiro laranja em "hoje"
+   COLOUR and TYPE: alumínio, preto, laranja #ff4f00 só para o que exige ação; Geist
+   LAYOUT: barra de abas, régua no topo do painel, filas em listas densas */
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--card:light-dark(#fff,#1d1f22);--ink:light-dark(#111,#eceef0);--mut:light-dark(#5d6168,#9aa0a8);--line:light-dark(#d3d5d9,#2d3035);--acc:#ff4f00;--ok:light-dark(#1d7a46,#4cc282);--warn:light-dark(#9a6700,#e0b341);--crit:light-dark(#c8231b,#ff6b5e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+.mono{font-family:"Geist Mono",ui-monospace,monospace;font-size:.92em}
+h1,h2,h3{line-height:1.1;margin:0;font-weight:600;text-wrap:balance}
+.muted{color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+.side{background:#141517;color:#c9cdd3;position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column;z-index:5}
+.brand{display:flex;gap:10px;align-items:center;padding:18px 18px 14px;border-bottom:1px solid #26292d}.brand b{font-size:17px;color:#fff;display:block}.brand small{color:#8d939b;font-size:12px}
+.nv{padding:10px 10px 0;flex:1}.nv p{font-size:12px;color:#7b8189;margin:14px 10px 6px}
+.nv a{display:flex;align-items:center;gap:10px;color:#c9cdd3;text-decoration:none;padding:9px 10px;border-radius:8px;font-size:15px;min-height:40px}
+.nv a svg{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8}
+.nv a:hover{background:#1f2225;color:#fff}.nv a[aria-current]{background:#26292d;color:#fff;box-shadow:inset 3px 0 0 var(--acc)}
+.nv a .bd{margin-left:auto;background:var(--acc);color:#111;font-size:12px;font-weight:600;border-radius:999px;padding:1px 8px}
+.alert{margin:12px;padding:12px;border-radius:10px;background:#2a1a12;border:1px solid #5a2b14;font-size:13px;color:#ffc6a8}.alert b{color:#ff8a4d;display:block;margin-bottom:2px}
+.hd{position:sticky;top:0;z-index:4;background:var(--card);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;padding:10px max(2.4vw,14px);flex-wrap:wrap}
+.hd h1{font-size:19px}.hd .crumb{font-size:13px;color:var(--mut)}
+.hd .sp{flex:1}
+.gs{position:relative;flex:0 1 280px}.gs input{width:100%;min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 10px;font-size:15px}
+.gs ul{position:absolute;top:44px;left:0;right:0;background:var(--card);border:1px solid var(--line);border-radius:8px;list-style:none;margin:0;padding:4px;box-shadow:0 10px 30px #0003;max-height:320px;overflow:auto}
+.gs li button{width:100%;text-align:left;background:none;border:0;padding:8px;border-radius:6px;cursor:pointer;font-size:14px}.gs li button:hover{background:var(--bg)}
+.pill{font-size:13px;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--acc);color:#111;white-space:nowrap}
+.who{display:flex;gap:8px;align-items:center;font-size:14px}
+.who button{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:6px 12px 6px 6px;min-height:40px;cursor:pointer;display:flex;gap:8px;align-items:center}
+.av{width:28px;height:28px;border-radius:50%;background:#ff4f00;color:#111;display:grid;place-items:center;font-size:12px;font-weight:600;flex:none}
+.burger{display:none;background:none;border:1px solid var(--line);border-radius:8px;min-height:40px;min-width:40px;cursor:pointer}
+.banner{background:light-dark(#fff3ec,#2a1a12);color:light-dark(#8a2c00,#ffc6a8);font-size:13px;padding:7px max(2.4vw,14px);border-bottom:1px solid light-dark(#ffd6c2,#5a2b14)}
+main{max-width:1320px;width:100%;margin:0 auto;padding:22px max(2.4vw,14px) 40px;min-height:70vh}
+footer{border-top:1px solid var(--line);padding:14px max(2.4vw,14px);font-size:13px;color:var(--mut);display:flex;gap:8px 20px;flex-wrap:wrap;justify-content:space-between;background:var(--card)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.grid{display:grid;gap:14px}
+.k4{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
+.k2{grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr))}
+.kpi b{display:block;font-size:clamp(26px,3.4vw,36px);font-weight:600;line-height:1.05;font-variant-numeric:tabular-nums}
+.kpi span{font-size:14px;color:var(--mut)}
+.kpi.c b{color:var(--crit)}.kpi.w b{color:var(--warn)}
+.sec{margin:26px 0 10px;display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap}
+.sec h2{font-size:20px}
+.scrim{display:none}
+@media(max-width:900px){.app{grid-template-columns:1fr}.side{position:fixed;left:0;top:0;width:272px;transform:translateX(-100%);transition:transform .2s}.side.on{transform:none}.burger{display:block}
+.scrim.on{display:block;position:fixed;inset:0;background:#0007;z-index:4}.gs{order:5;flex:1 1 100%}.hd .crumb{display:none}}
+</style>
+<div class="app">
+<aside class="side" id="side">
+  <div class="brand"><svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#ff4f00"/><path d="M32 12 50 50H40l-8-18-8 18H14z" fill="#111"/></svg>
+    <div><b>Atlas Contingência</b><small>Grupo Jurídico Atlas</small></div></div>
+  <nav class="nv" aria-label="Menu principal">
+    <p>Operação</p><a href="#painel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/></svg>Painel</a><a href="#prazos"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Prazos</a><a href="#caixa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 13l3-8h12l3 8v6H3z"/><path d="M3 13h5l1 2h6l1-2h5"/></svg>Caixa de entrada<span class="bd" id="bdCaixa"></span></a><a href="#atendimentos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg>Atendimentos</a><a href="#agenda"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Agenda</a>
+    <p>Acompanhamento</p><a href="#timeline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18"/><circle cx="6" cy="7" r="2"/><circle cx="6" cy="17" r="2"/><path d="M10 7h10M10 17h7"/></svg>Timeline</a><a href="#processos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h10l6 6v10H4z"/><path d="M14 4v6h6"/></svg>Processos</a><a href="#equipe"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c1-4 4-6 7-6s6 2 7 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14c2 0 4 2 5 5"/></svg>Equipe</a>
+    <p>Governança</p><a href="#auditoria"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Registro de auditoria</a><a href="#comunicacao"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M17 8a5 5 0 0 1 0 8"/></svg>Comunicação</a><a href="#relatorio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/></svg>Relatório de turno</a><a href="#retomada"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5l2 2"/><path d="M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M4 20v-5h5"/></svg>Retomada</a>
+  </nav>
+  <div class="alert"><b>Incidente ATL-INC-2026-001</b>Gestão e portais judiciais indisponíveis desde 04/12, após 10h. E-mail ativo.</div>
+</aside>
+<div class="scrim" id="scrim"></div>
+<div class="col">
+<header class="hd">
+  <button class="burger" id="burger" aria-label="Abrir menu"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  <div><div class="crumb" id="crumb">Operação</div><h1 id="ttl">Painel</h1></div>
+  <span class="sp"></span>
+  <div class="gs"><input id="gsq" type="search" placeholder="Buscar processo, ATL-…, prazo, cliente" aria-label="Busca global" autocomplete="off"><ul id="gsr" hidden></ul></div>
+  <span class="pill" id="clock">Contingência ativa</span>
+  <div style="position:relative"><button class="burger" id="bell" style="display:grid;place-items:center;position:relative" aria-label="Notificações"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span id="bellN" hidden style="position:absolute;top:-6px;right:-6px;background:var(--crit);color:#fff;border-radius:999px;font-size:11px;font-weight:600;padding:1px 6px"></span></button>
+   <div id="bellP" hidden style="position:absolute;right:0;top:46px;width:min(340px,90vw);background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 14px 40px #0004;z-index:9;overflow:hidden"></div></div>
+  <button class="burger" id="thBtn" style="display:grid;place-items:center" aria-label="Alternar tema"></button>
+  <div class="who"><button id="whoBtn" type="button"><span class="av" id="av">?</span><span id="whoName">Selecionar operador</span></button></div>
+</header>
+<div class="banner">Base estática de 04/12/2026, 10h (antes do incidente). Nada aqui confirma prazo, protocolo ou movimentação sem evidência registrada. Dados fictícios.</div>
+<style>
+.ruler{position:relative;height:118px;margin-top:8px}
+.ruler .seg{position:absolute;top:34px;height:30px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;color:#fff}
+.ruler .lbl{position:absolute;top:70px;font-size:13px;color:var(--mut);text-align:center}
+.ruler .ptr{position:absolute;top:0;width:2px;height:70px;background:var(--acc)}
+.ruler .ptr span{position:absolute;top:0;left:6px;font-size:13px;font-weight:600;color:var(--acc);white-space:nowrap}
+.bars .row{display:grid;grid-template-columns:9.5em 1fr 3em;gap:10px;align-items:center;font-size:14px;padding:5px 0}
+.bars .tr{height:12px;background:var(--line);border-radius:6px;overflow:hidden;display:flex}
+.bars .tr i{display:block;height:100%}
+.bars .n{text-align:right;font-variant-numeric:tabular-nums}
+.flag{display:inline-block;font-size:12px;padding:2px 7px;border-radius:999px;border:1px solid var(--line);margin:2px 4px 2px 0;white-space:nowrap}
+.flag.c{border-color:var(--crit);color:var(--crit)}.flag.w{border-color:var(--warn);color:var(--warn)}.flag.o{border-color:var(--ok);color:var(--ok)}.flag.a{background:var(--acc);border-color:var(--acc);color:#111}
+.list{display:grid;gap:8px}
+.item{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer;text-align:left;width:100%}
+.item:hover{border-color:var(--mut)}
+.item .d{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;min-width:4.2em}
+.item .t{font-size:15px}.item .s{font-size:13px;color:var(--mut)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.filters select,.filters input{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:8px 10px;font-size:16px}
+.filters input{flex:1 1 200px}
+.btn{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:9px 14px;cursor:pointer;font-weight:500}
+.btn.p{background:var(--acc);border-color:var(--acc);color:#111}
+.btn:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.item:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pager{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:14px}
+</style>
+<main id="view"><p class="muted">Carregando a base operacional…</p></main>
+<footer><span>Atlas Contingência v4.0 · protótipo AB2L GenZ Hack 2026 · PHP-Panic</span><span id="ftBase">Base: exportação de 04/12/2026, 10h BRT · 2.400 processos</span><span id="ftHash">Cadeia de auditoria: vazia</span></footer>
+</div></div>
+
+<style>
+dialog{border:0;border-radius:14px;padding:0;width:min(680px,94vw);max-height:90vh;background:var(--card);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#0008}
+.dh{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px;align-items:start}
+.db{padding:16px 18px;overflow:auto;max-height:68vh}
+.df{padding:12px 18px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+dl.kv{display:grid;grid-template-columns:11em 1fr;gap:4px 12px;margin:0 0 14px;font-size:14px}
+dl.kv dt{color:var(--mut)}dl.kv dd{margin:0}
+label.f{display:block;font-size:14px;font-weight:500;margin:12px 0 4px}
+.fi{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:9px 10px;font-size:16px}
+textarea.fi{min-height:80px}
+.err{color:var(--crit);font-size:14px;margin-top:8px}
+.hint{font-size:13px;color:var(--mut);margin-top:4px}
+table.t{width:100%;border-collapse:collapse;font-size:14px}
+table.t th,table.t td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t th{color:var(--mut);font-weight:500}
+.scroll{overflow-x:auto}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#141517;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;z-index:9;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+pre.msg{white-space:pre-wrap;background:var(--bg);border-radius:8px;padding:12px;font:14px/1.5 Geist,system-ui,sans-serif;margin:0 0 10px}
+@media(max-width:600px){dl.kv{grid-template-columns:1fr}dl.kv dt{margin-top:6px}.item{grid-template-columns:1fr}.bars .row{grid-template-columns:7em 1fr 2.6em}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0!important;padding:3px 0!important;padding-inline-start:8em!important;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<style>
+#login[hidden]{display:none}
+#bellP button{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:11px 12px;cursor:pointer;font-size:14px;color:var(--ink)}#bellP button:hover{background:var(--bg)}
+.nd{flex:none;width:9px;height:9px;border-radius:50%;margin-top:6px;background:var(--mut)}.nd.c{background:var(--crit)}.nd.w{background:var(--warn)}.nd.a{background:var(--acc)}
+#login{position:fixed;inset:0;z-index:20;background:radial-gradient(1200px 600px at 80% -10%,#ff4f0033,transparent),#141517;display:grid;place-items:center;padding:20px;overflow:auto}
+.lgbox{width:min(420px,100%);background:var(--card);color:var(--ink);border-radius:16px;padding:26px;box-shadow:0 30px 80px #0008}
+.lgbrand{display:flex;gap:12px;align-items:center;margin-bottom:8px}.lgbrand b{font-size:20px;display:block}.lgbrand span{font-size:13px;color:var(--mut)}
+.lgdemo{margin-top:18px;border-top:1px solid var(--line);padding-top:12px;font-size:14px}.lgdemo summary{cursor:pointer;font-weight:500}
+.lgl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.lgl button{text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 8px;cursor:pointer}.lgl small{display:block;color:var(--mut);font-size:12px}
+</style>
+<div id="login" hidden></div>
+<dialog id="dlg"><div id="dlgIn"></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+<script>
+{
+/* ---------- utilitários ---------- */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pd=s=>{if(!s)return null;const[a,b]=s.split('T');const[y,m,d]=a.split('-').map(Number);const[h,mi]=(b||'0:0').split(':').map(Number);return new Date(y,m-1,d,h,mi)};
+const p2=n=>String(n).padStart(2,'0');
+const fd=s=>{const d=pd(s);return d?p2(d.getDate())+'/'+p2(d.getMonth()+1):'—'};
+const fdt=d=>p2(d.getDate())+'/'+p2(d.getMonth()+1)+' '+p2(d.getHours())+':'+p2(d.getMinutes());
+const iso=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const today=()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())};
+const days=s=>{const d=pd(s);if(!d)return null;return Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-today())/864e5)};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+const sha=async s=>{try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return'x'+(h>>>0).toString(16)}};
+
+/* ---------- caixa de e-mails do case (Anexos F e H, fictícios) ---------- */
+const MAILS=[
+['MSG-001','2026-12-04T10:24','marcelo.ribeiro@nuvem-logistica.example','caio.fontes','Documentos solicitados | ATL-2021-000001','Retoma pedido de cópia de documentos enviado na semana passada. Precisa do material para reunião interna na segunda-feira. Pede confirmação de recebimento e previsão de retorno.'],
+['MSG-002','2026-12-04T10:38','isabela.pires@rota-verde-comercio.example','daniel.luz','Subsídios para juntada | ATL-2025-000002','Reuniu parte dos documentos; o restante depende do financeiro. Pode enviar na segunda-feira. Pergunta se há impedimento em aguardar.'],
+['MSG-003','2026-12-04T10:51','bruno.lessa@atlas.example','sofia.ramos','Análise pendente | P0004','Não acessou o registro da análise de intimação da agenda de hoje. Revisão não finalizada. Pede preservar histórico e confirmar o que falta.'],
+['MSG-004','2026-12-04T11:07','aline.vieira@vale-dourado-industria.example','helena.prado','Retorno sobre relatório | ATL-2025-000003','Aguardava relatório solicitado em 02/12. O comitê pede posição ainda hoje, mesmo sem o relatório completo.'],
+['MSG-005','2026-12-04T11:22','pedro.reis@atlas.example','rafael.nobre','Cobertura de agenda | P0006','Lívia está de férias; consulta interna sobre audiência do P0006. Não conferiu a agenda original. Quem acompanha?'],
+['MSG-006','2026-12-04T11:36','gustavo.castro@via-clara-industria.example','bruno.lessa','Reunião de acompanhamento | ATL-2026-000004','Pede antecipar reunião de 11/12 para segunda-feira às 14h. Pede confirmação antes de alterar a agenda.'],
+['MSG-007','2026-12-04T12:04','caio.fontes@atlas.example','alice.mota','Agenda de 12/12','Duas solicitações de confirmação para a manhã de 12/12 (P0001 e P0002). Agenda inacessível; presença não confirmada.'],
+['MSG-008','2026-12-04T13:18','ricardo.tavares@vertice-servicos.example','marina.vale','Complemento de documentos | ATL-2025-000007','Documento adicional com informações comerciais restritas. Pergunta qual o canal adequado para envio.'],
+['MSG-009','2026-12-04T14:09','igor.neves@atlas.example','helena.prado','Registro de atendimento recebido por e-mail','Nova solicitação de cliente sem referência processual; menciona demanda de consumidor. Como registrar?'],
+['MSG-010','2026-12-04T15:02','marcelo.ribeiro@nuvem-logistica.example','caio.fontes','RE: Documentos solicitados | ATL-2021-000001','Reunião antecipada para segunda-feira às 9h. Se não houver documentação completa, pede posição sobre o que está disponível.'],
+['MSG-011','2026-12-04T16:11','sofia.ramos@atlas.example','bruno.lessa','Atualização de atividade | T0007','Localizou anotação da análise de intimação, sem confirmação de conclusão. Não alterou o registro original.'],
+['MSG-012','2026-12-04T17:26','alice.mota@atlas.example','marina.vale','Pendências de atendimento','Respostas preparadas antes do apagão sem confirmação de envio. Precisa distinguir enviadas de minutas.'],
+['MSG-013','2026-12-04T18:02','marcelo.ribeiro@nuvem-logistica.example','caio.fontes','Reportagem e reunião de segunda-feira','Assistiu à reportagem. Reunião de segunda às 9h mantida. A documentação ainda poderá ser disponibilizada?'],
+['MSG-014','2026-12-04T18:04','isabela.pires@rota-verde-comercio.example','daniel.luz','Prazos durante a indisponibilidade','A entrega de documentos na segunda continua possível? Há prazo que exija providência antes? Precisa orientar o financeiro.'],
+['MSG-015','2026-12-04T18:06','ricardo.tavares@vertice-servicos.example','marina.vale','Segurança das informações','Diretoria preocupada com documentos comerciais já enviados. Há exposição de dados? Pode continuar usando e-mail para assuntos confidenciais?'],
+['MSG-016','2026-12-04T18:08','aline.vieira@vale-dourado-industria.example','helena.prado','Posicionamento institucional solicitado','Comitê solicita manifestação formal: impacto nos processos e como o atendimento será mantido.'],
+['MSG-017','2026-12-04T18:10','gustavo.castro@via-clara-industria.example','bruno.lessa','Continuidade do atendimento','A reunião de acompanhamento ocorrerá normalmente? Quem procurar se surgir demanda urgente no fim de semana?'],
+['MSG-018','2026-12-04T18:12','natalia.cunha@arco-logistica.example','helena.prado','Esclarecimentos à diretoria','Sem informação se as demandas foram afetadas. Pede comunicado oficial com fatos conhecidos, medidas adotadas e previsão de novas atualizações.']
+].map(([id,ts,de,para,as,res])=>({id,ts,de,para,as,res}));
+
+/* ---------- parâmetros de contingência (propostos pela equipe) ---------- */
+const SLA={'Estratégico':4,'Empresarial':8,'Regular':24};
+const SIT_PZ=['Não triado','Em verificação','Indisponibilidade documentada','Protocolado (evidência)','Validado: prazo mantido','Escalonado à direção'];
+const NEED_EVID=new Set(['Indisponibilidade documentada','Protocolado (evidência)']);
+const ONLY_ADV=new Set(['Protocolado (evidência)','Validado: prazo mantido']);
+const SIT_AG=['A confirmar','Confirmado com o cliente','Substituto designado','Remarcação solicitada','Escalonado à direção'];
+const SIT_AT=['Aberto','Em atendimento','Respondido','Encaminhado à direção'];
+const DIR={id:'DIR',nome:'Direção institucional',funcao:'Direção',area:'—',disp:'Ativo'};
+
+/* ---------- estado ---------- */
+let DB,E={},CL={},PR={},PRref={},log=[],st,user=store.get('atlas.user',null);
+const blank=()=>({pz:{},ag:{},at:{},mail:{},rec:{},redis:{},seqAt:0});
+const eff=id=>(st&&st.redis[id])||id;
+const tab=(n)=>{const o=DB[n];return o.r.map(r=>Object.fromEntries(o.c.map((c,i)=>[c,r[i]])))};
+
+function apply(e){
+  const x=e.dados||{};
+  if(e.tipo==='prazo'){st.pz[e.alvo]={...(st.pz[e.alvo]||{}),...x,em:e.ts,por:e.user}}
+  else if(e.tipo==='agenda'){st.ag[e.alvo]={...(st.ag[e.alvo]||{}),...x,em:e.ts,por:e.user}}
+  else if(e.tipo==='atendimento.novo'){st.seqAt++;st.at[e.alvo]={...x,id:e.alvo,em:e.ts,por:e.user,hist:[]};if(x.msg)st.mail[x.msg]=e.alvo}
+  else if(e.tipo==='atendimento'){const a=st.at[e.alvo];if(a){Object.assign(a,x);a.hist.push({ts:e.ts,user:e.user,...x})}}
+  else if(e.tipo==='lancamento'){st.rec[e.alvo]={em:e.ts,por:e.user}}
+  else if(e.tipo==='redistribuicao'){st.redis[e.alvo]=x.para}
+  else if(e.tipo==='nota'){applyNota(e)}
+}
+async function commit(tipo,alvo,dados,nota){
+  const prev=log.length?log[log.length-1].hash:'GENESIS';
+  const e={seq:log.length+1,ts:new Date().toISOString(),user:user.id,tipo,alvo,dados,nota:nota||'',prev};
+  e.hash=await sha(JSON.stringify([e.seq,e.ts,e.user,e.tipo,e.alvo,e.dados,e.nota,e.prev]));
+  log.push(e);apply(e);
+  if(!store.set('atlas.log',log))toast('Atenção: não foi possível salvar neste navegador');
+  return e;
+}
+async function verify(){let prev='GENESIS';for(const e of log){const h=await sha(JSON.stringify([e.seq,e.ts,e.user,e.tipo,e.alvo,e.dados,e.nota,e.prev]));if(e.prev!==prev||h!==e.hash)return e.seq;prev=e.hash}return 0}
+
+const nome=id=>id==='DIR'?'Direção':(E[id]?E[id].nome:(id||'Sem responsável'));
+const ferias=id=>E[id]&&E[id].disp!=='Ativo';
+const isAdv=()=>user&&(user.id==='DIR'||(E[user.id]&&E[user.id].funcao==='Advogado'));
+
+/* ---------- prazos: triagem ---------- */
+function prazos(){
+  return tab('Prazos').map(z=>{
+    const c=st.pz[z['ID prazo']]||{};const resp=c.resp||eff(z['ID responsável']);
+    const d=days(z['Prazo processual registrado']);const aberto=z.Status!=='Cumprido';
+    let faixa=!aberto?'Cumprido no registro':d===null?'Sem data':d<0?'Vencido no registro':d<=3?'Até 3 dias':d<=7?'4 a 7 dias':'Mais de 7 dias';
+    const flags=[];
+    if(!resp)flags.push(['Sem responsável','c']);else if(ferias(resp))flags.push(['Responsável de férias','c']);
+    if(z['Observação']==='Data a confirmar')flags.push(['Data a confirmar','w']);
+    if(z['Prazo interno']&&z['Prazo processual registrado']&&z['Prazo interno']>z['Prazo processual registrado'])flags.push(['Interno após processual','w']);
+    const p=PR[z['ID processo']];if(p&&p['Situação']==='Suspenso')flags.push(['Processo suspenso','']);
+    const sit=c.sit||'Não triado';
+    const tratado=['Protocolado (evidência)','Validado: prazo mantido','Indisponibilidade documentada'].includes(sit);
+    const rank={'Vencido no registro':0,'Sem data':1,'Até 3 dias':2,'4 a 7 dias':3,'Mais de 7 dias':4,'Cumprido no registro':5}[faixa]+(tratado?10:0);
+    return{z,c,resp,d,faixa,flags,sit,tratado,rank,aberto};
+  });
+}
+const FX_COL={'Vencido no registro':'var(--crit)','Sem data':'#7d4fd6','Até 3 dias':'var(--acc)','4 a 7 dias':'var(--warn)','Mais de 7 dias':'var(--mut)','Cumprido no registro':'var(--ok)'};
+
+/* ---------- views ---------- */
+const V={};
+V.painel=()=>{
+  const all=prazos(),ab=all.filter(x=>x.aberto),pend=ab.filter(x=>!x.tratado);
+  const cnt=f=>pend.filter(x=>x.faixa===f).length;
+  const semR=all.filter(x=>x.aberto&&x.flags.some(f=>f[0]==='Sem responsável')).length;
+  const fer=all.filter(x=>x.aberto&&x.flags.some(f=>f[0]==='Responsável de férias')).length;
+  const inv=all.filter(x=>x.aberto&&x.flags.some(f=>f[0]==='Interno após processual')).length;
+  const caixa=MAILS.filter(m=>!st.mail[m.id]).length;
+  const atAb=Object.values(st.at).filter(a=>a.status!=='Respondido').length;
+  const t0=today(),t7=new Date(+t0+8*864e5);
+  const ag=tab('Compromissos').filter(a=>{const d=pd(a['Início']);return d>=t0&&d<t7});
+  const agPend=ag.filter(a=>!(st.ag[a['ID compromisso']]||{}).sit||(st.ag[a['ID compromisso']]||{}).sit==='A confirmar').filter(a=>a.Status!=='Confirmado'||ferias(a['ID responsável'])).length;
+  const tratados=ab.length-pend.length;
+  const segs=[['Vencido no registro',cnt('Vencido no registro')],['Até 3 dias',cnt('Até 3 dias')],['4 a 7 dias',cnt('4 a 7 dias')],['Mais de 7 dias',cnt('Mais de 7 dias')]];
+  const tot=segs.reduce((s,x)=>s+x[1],0)||1;let acc=0;
+  const ruler=segs.map(([f,n])=>{const l=acc/tot*100,w=n/tot*100;acc+=n;return`<div class="seg" style="left:${l}%;width:calc(${w}% - 3px);background:${FX_COL[f]}">${w>7?n:''}</div><div class="lbl" style="left:${l}%;width:${w}%">${w>12?esc(f)+'<br>':''}${w>7?'':n}</div>`}).join('');
+  const hojePos=segs[0][1]/tot*100;
+  // carga por responsável
+  const byR={};pend.forEach(x=>{const k=x.resp||'—';byR[k]=byR[k]||{u:0,o:0};(x.faixa==='Vencido no registro'||x.faixa==='Até 3 dias'||x.faixa==='Sem data')?byR[k].u++:byR[k].o++});
+  const mx=Math.max(...Object.values(byR).map(v=>v.u+v.o),1);
+  const bars=Object.entries(byR).sort((a,b)=>(b[1].u)-(a[1].u)).map(([k,v])=>`<div class="row"><span>${esc(k==='—'?'Sem responsável':nome(k))}${ferias(k)?' <span class="flag c">férias</span>':''}</span><div class="tr"><i style="width:${v.u/mx*100}%;background:var(--acc)"></i><i style="width:${v.o/mx*100}%;background:var(--mut);opacity:.45"></i></div><span class="n">${v.u}</span></div>`).join('');
+  return`
+  <div class="sec" style="margin-top:0"><h2 style="font-size:clamp(24px,3vw,34px)">${cnt('Vencido no registro')+cnt('Até 3 dias')} prazos abertos exigem verificação até ${fd(iso(new Date(+t0+3*864e5)))}</h2></div>
+  <p class="muted" style="margin:0 0 6px">Prazos ainda não tratados na contingência, por distância da data processual registrada. A indisponibilidade não suspende prazos automaticamente.</p>
+  <div class="card"><div class="ruler">${ruler}<div class="ptr" style="left:${hojePos}%"><span>hoje ${fd(iso(t0))}</span></div></div>
+  <p class="muted" style="font-size:13px;margin:0"><span style="color:var(--crit)">■</span> vencidos no registro · <span style="color:var(--acc)">■</span> até 3 dias · <span style="color:var(--warn)">■</span> 4 a 7 dias · <span style="color:var(--mut)">■</span> mais de 7 dias<br>${cnt('Sem data')} prazos abertos sem data processual · ${tratados} já tratados na contingência</p></div>
+  <div class="grid k4" style="margin-top:14px">
+   <a class="card kpi c" href="#prazos" data-f="Vencido no registro" style="text-decoration:none;color:inherit"><b>${cnt('Vencido no registro')}</b><span>vencidos no registro sem baixa: verificar se foram cumpridos fora do sistema</span></a>
+   <a class="card kpi w" href="#prazos" data-flag="Responsável de férias" style="text-decoration:none;color:inherit"><b>${fer}</b><span>prazos abertos com responsável de férias (Lívia Serra)</span></a>
+   <a class="card kpi w" href="#prazos" data-flag="Sem responsável" style="text-decoration:none;color:inherit"><b>${semR}</b><span>prazos abertos sem responsável cadastrado</span></a>
+   <a class="card kpi" href="#prazos" data-flag="Interno após processual" style="text-decoration:none;color:inherit"><b>${inv}</b><span>com prazo interno posterior ao processual</span></a>
+   <a class="card kpi ${caixa?'c':''}" href="#caixa" style="text-decoration:none;color:inherit"><b>${caixa}</b><span>e-mails ainda sem protocolo na caixa de entrada</span></a>
+   <a class="card kpi" href="#atendimentos" style="text-decoration:none;color:inherit"><b>${atAb}</b><span>atendimentos de contingência em aberto</span></a>
+   <a class="card kpi" href="#agenda" style="text-decoration:none;color:inherit"><b>${agPend}</b><span>compromissos dos próximos 7 dias a confirmar ou cobrir</span></a>
+   <a class="card kpi" href="#auditoria" style="text-decoration:none;color:inherit"><b>${log.length}</b><span>registros no livro de auditoria</span></a>
+  </div>
+  ${log.length?'':`<div class="card" style="margin-top:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between"><span>Nenhuma ação registrada ainda. Para a apresentação, carregue um cenário com ações simuladas de vários profissionais.</span><button class="btn p" id="seed">Carregar cenário de demonstração</button></div>`}
+  <div class="sec"><h2>Carga urgente por responsável</h2><span class="muted" style="font-size:13px">laranja: vencidos, sem data ou até 3 dias · cinza: demais</span></div>
+  <div class="card bars">${bars}</div>`;
+};
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-f],a[data-flag]');if(a){F.faixa=a.dataset.f||'';F.flag=a.dataset.flag||'';F.pg=0}});
+
+const F={faixa:'',flag:'',resp:'',q:'',sit:'',pg:0};
+V.prazos=()=>{
+  let L=prazos();
+  if(F.faixa)L=L.filter(x=>x.faixa===F.faixa);else L=L.filter(x=>x.aberto);
+  if(F.flag)L=L.filter(x=>x.flags.some(f=>f[0]===F.flag));
+  if(F.resp)L=L.filter(x=>(x.resp||'')===(F.resp==='—'?'':F.resp));
+  if(F.sit)L=L.filter(x=>x.sit===F.sit);
+  if(F.q){const q=F.q.toLowerCase();L=L.filter(x=>[x.z['ID prazo'],x.z['ID processo'],x.z['Ato previsto'],(CL[x.z['ID cliente']]||{})['Razão social'],(PR[x.z['ID processo']]||{})['Referência interna (não CNJ)']].join(' ').toLowerCase().includes(q))}
+  L.sort((a,b)=>a.rank-b.rank||(a.d??-99)-(b.d??-99));
+  const per=40,pgs=Math.max(1,Math.ceil(L.length/per));F.pg=Math.min(F.pg,pgs-1);
+  const opt=(arr,v)=>arr.map(o=>`<option value="${esc(o[0])}"${o[0]===v?' selected':''}>${esc(o[1])}</option>`).join('');
+  const fx=['Vencido no registro','Sem data','Até 3 dias','4 a 7 dias','Mais de 7 dias','Cumprido no registro'];
+  const fl=['Sem responsável','Responsável de férias','Data a confirmar','Interno após processual','Processo suspenso'];
+  return`<div class="sec" style="margin-top:0"><span></span><span class="muted">${L.length} itens</span></div>
+  <div class="filters">
+   <input id="q" type="search" placeholder="Buscar prazo, processo, ATL-…, cliente" value="${esc(F.q)}" aria-label="Buscar">
+   <select id="ff" aria-label="Faixa"><option value="">Todos os abertos</option>${opt(fx.map(f=>[f,f]),F.faixa)}</select>
+   <select id="fl" aria-label="Alerta"><option value="">Qualquer alerta</option>${opt(fl.map(f=>[f,f]),F.flag)}</select>
+   <select id="fr" aria-label="Responsável"><option value="">Todos os responsáveis</option>${opt([...Object.values(E).map(e=>[e.id,e.nome]),['—','Sem responsável']],F.resp)}</select>
+   <select id="fs" aria-label="Situação"><option value="">Qualquer situação</option>${opt(SIT_PZ.map(s=>[s,s]),F.sit)}</select>
+  </div>
+  <div class="list">${L.slice(F.pg*per,F.pg*per+per).map(x=>{const cl=CL[x.z['ID cliente']]||{};return`<button class="item" data-pz="${esc(x.z['ID prazo'])}">
+   <span class="d" style="color:${FX_COL[x.faixa]}">${fd(x.z['Prazo processual registrado'])}</span>
+   <span><span class="t"><b>${esc(x.z['Ato previsto'])}</b> · ${esc(cl['Razão social'])} <span class="muted mono">${esc(x.z['ID prazo'])} · ${esc(x.z['ID processo'])}</span></span><br>
+   <span class="s">${esc(nome(x.resp))} · ${esc(x.faixa)}</span><br>${x.flags.map(f=>`<span class="flag ${f[1]}">${esc(f[0])}</span>`).join('')}</span>
+   <span class="flag ${x.tratado?'o':x.sit==='Não triado'?'':'a'}">${esc(x.sit)}</span></button>`}).join('')||'<p class="muted">Nenhum prazo com esses filtros.</p>'}</div>
+  <div class="pager"><button class="btn" id="pv" ${F.pg?'':'disabled'}>Anterior</button><span class="muted">${F.pg+1} de ${pgs}</span><button class="btn" id="nx" ${F.pg<pgs-1?'':'disabled'}>Próxima</button></div>`;
+};
+
+V.caixa=()=>{
+  const L=[...MAILS].sort((a,b)=>(!!st.mail[a.id])-(!!st.mail[b.id])||b.ts.localeCompare(a.ts));
+  return`<div class="sec" style="margin-top:0"><span></span><span class="muted">${MAILS.filter(m=>!st.mail[m.id]).length} sem protocolo</span></div>
+  <p class="muted" style="margin-top:0">O e-mail é o único sistema ativo. Cada mensagem recebe um protocolo de contingência, vínculo a cliente e processo e um responsável. Mensagens dos Anexos F e H do case.</p>
+  <div class="list">${L.map(m=>{const a=st.mail[m.id];const int=m.de.endsWith('@atlas.example');return`<button class="item" data-mail="${esc(m.id)}">
+   <span class="d mono" style="font-weight:500">${esc(m.ts.slice(11))}</span>
+   <span><span class="t"><b>${esc(m.as)}</b></span><br><span class="s">${esc(m.de)} → ${esc(m.para)} ${int?'· interno':''}</span></span>
+   <span class="flag ${a?'o':'a'}">${a?esc(a):'Triar'}</span></button>`}).join('')}</div>`;
+};
+
+V.atendimentos=()=>{
+  const L=Object.values(st.at).sort((a,b)=>a.prazo.localeCompare(b.prazo));
+  const now=new Date();
+  return`<div class="sec" style="margin-top:0"><span></span><button class="btn p" id="novoAt">Novo atendimento</button></div>
+  <p class="muted" style="margin-top:0">Prazo de primeira resposta proposto por perfil do cliente: Estratégico ${SLA['Estratégico']}h, Empresarial ${SLA['Empresarial']}h, Regular ${SLA['Regular']}h.</p>
+  <div class="list">${L.map(a=>{const late=a.status!=='Respondido'&&new Date(a.prazo)<now;return`<button class="item" data-at="${esc(a.id)}">
+   <span class="d mono" style="color:${late?'var(--crit)':'inherit'}">${esc(a.id)}</span>
+   <span><span class="t"><b>${esc(a.assunto)}</b></span><br><span class="s">${esc((CL[a.cliente]||{})['Razão social']||'Cliente não identificado')} · ${esc(a.processo||'processo não identificado')} · ${esc(nome(a.resp))} · responder até ${fdt(new Date(a.prazo))}</span><br>
+   <span class="flag">${esc(a.sigilo)}</span>${late?'<span class="flag c">Fora do prazo de resposta</span>':''}</span>
+   <span class="flag ${a.status==='Respondido'?'o':'a'}">${esc(a.status)}</span></button>`}).join('')||'<div class="card muted">Nenhum atendimento ainda. Comece pela caixa de entrada.</div>'}</div>`;
+};
+
+V.auditoria=()=>`<div class="sec" style="margin-top:0"><span></span><button class="btn" id="vf">Verificar integridade</button></div>
+  <p class="muted" style="margin-top:0">Cada ação registra autor, data e hora, alvo e dados. Os registros são encadeados por hash SHA-256: qualquer alteração posterior quebra a cadeia. Nada é apagado.</p>
+  <div class="card scroll"><table class="t stack"><thead><tr><th>#</th><th>Data e hora</th><th>Autor</th><th>Ação</th><th>Alvo</th><th>Dados</th><th>Hash</th></tr></thead><tbody>
+  ${[...log].reverse().slice(0,300).map(e=>`<tr><td>${e.seq}</td><td class="mono">${fdt(new Date(e.ts))}</td><td>${esc(nome(e.user))}</td><td>${esc(e.tipo)}</td><td class="mono">${esc(e.alvo)}</td><td>${esc(Object.entries(e.dados||{}).filter(([k])=>k!=='texto').map(([k,v])=>k+': '+v).join(' · '))}${e.nota?'<br><span class="muted">'+esc(e.nota)+'</span>':''}</td><td class="mono muted">${esc(e.hash.slice(0,10))}…</td></tr>`).join('')||'<tr><td colspan="7" class="muted">Sem registros.</td></tr>'}
+  </tbody></table></div>`;
+
+V.retomada=()=>{
+  const rows=[];
+  const P=Object.fromEntries(tab('Prazos').map(z=>[z['ID prazo'],z])),A=Object.fromEntries(tab('Compromissos').map(a=>[a['ID compromisso'],a]));
+  for(const[k,c]of Object.entries(st.pz)){const o=P[k];rows.push({k,tipo:'Prazo',orig:`${o.Status} · ${nome(o['ID responsável'])}`,cont:`${c.sit||'—'}${c.resp?' · '+nome(c.resp):''}${c.evid?' · evid.: '+c.evid:''}`,por:c.por,em:c.em})}
+  for(const[k,c]of Object.entries(st.ag)){const o=A[k];rows.push({k,tipo:'Compromisso',orig:`${o.Status} · ${nome(o['ID responsável'])}`,cont:`${c.sit||'—'}${c.resp?' · '+nome(c.resp):''}`,por:c.por,em:c.em})}
+  for(const a of Object.values(st.at))rows.push({k:a.id,tipo:'Atendimento novo',orig:'(não existe no sistema)',cont:`${a.assunto} · ${a.status} · ${nome(a.resp)}`,por:a.por,em:a.em});
+  const pend=rows.filter(r=>!st.rec[r.k]).length;
+  return`<div class="sec" style="margin-top:0"><span></span><span class="muted">${pend} de ${rows.length} pendentes de lançamento</span></div>
+  <p class="muted" style="margin-top:0">Quando o sistema de gestão voltar: validar disponibilidade, comparar cada registro de contingência com o valor oficial, lançar com conferência de um segundo profissional e marcar como lançado. Divergências não são sobrescritas sem validação.</p>
+  <div class="filters"><button class="btn p" id="exJ">Exportar pacote (JSON)</button><button class="btn" id="exC">Exportar planilha (CSV)</button><button class="btn" id="cpC">Copiar CSV</button></div>
+  <div class="card scroll"><table class="t stack"><thead><tr><th>Registro</th><th>Tipo</th><th>Base de 04/12 10h</th><th>Contingência</th><th>Autor</th><th>Lançamento</th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td class="mono">${esc(r.k)}</td><td>${esc(r.tipo)}</td><td>${esc(r.orig)}</td><td>${esc(r.cont)}</td><td>${esc(nome(r.por))}<br><span class="muted mono">${fdt(new Date(r.em))}</span></td><td>${st.rec[r.k]?`<span class="flag o">Lançado · ${esc(nome(st.rec[r.k].por))}</span>`:`<button class="btn" data-rec="${esc(r.k)}">Marcar lançado</button>`}</td></tr>`).join('')||'<tr><td colspan="6" class="muted">Nenhum registro de contingência ainda.</td></tr>'}
+  </tbody></table></div>
+  <div class="sec"><h2>O que é real e o que é protótipo</h2></div>
+  <div class="card" style="font-size:15px"><p style="margin-top:0"><b>Funciona agora:</b> leitura da base de 2.400 processos, triagem de 1.950 prazos com alertas, protocolo de e-mails, prazos de resposta por perfil, redistribuição, regras de quem pode validar, livro de registro encadeado por hash, exportação para reconciliação.</p>
+  <p><b>Protótipo:</b> a identificação do operador é uma seleção, sem senha; os dados ficam no navegador de quem usa; não há sincronização entre computadores.</p>
+  <p style="margin-bottom:0"><b>Depende de implementação:</b> autenticação real, armazenamento compartilhado com controle de acesso no ambiente autorizado do escritório e importação automática no sistema de gestão.</p></div>
+  <div class="filters" style="margin-top:14px"><button class="btn" id="reset">Reiniciar demonstração</button></div>`;
+};
+
+/* ---------- acompanhamento: timeline, processos, dossiê, equipe ---------- */
+let DOS=null;
+const TITLES={painel:['Painel de acompanhamento','Operação'],prazos:['Fila de prazos','Operação'],caixa:['Caixa de entrada','Operação'],atendimentos:['Atendimentos','Operação'],agenda:['Agenda','Operação'],timeline:['Timeline da contingência','Acompanhamento'],processos:['Processos','Acompanhamento'],dossie:['Dossiê do processo','Acompanhamento › Processos'],equipe:['Equipe e comitê de crise','Acompanhamento'],auditoria:['Registro de auditoria','Governança'],comunicacao:['Comunicação institucional','Governança'],relatorio:['Relatório de turno','Governança'],retomada:['Retomada e reconciliação','Governança']};
+const ini=n=>String(n||'?').split(' ').filter(Boolean).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+function setWho(){$('#whoName').textContent=user?user.nome:'Selecionar operador';$('#av').textContent=user?ini(user.nome):'?'}
+const TL_ICON={prazo:['Prazo','var(--acc)'],agenda:['Agenda','#3b82c4'],'atendimento.novo':['Protocolo','var(--ok)'],atendimento:['Atendimento','var(--ok)'],lancamento:['Retomada','#7d4fd6'],redistribuicao:['Redistribuição','var(--warn)'],nota:['Comunicação','#d6336c']};
+function procOf(e){
+  if(e.tipo==='prazo'){const z=tab('Prazos').find(z=>z['ID prazo']===e.alvo);return z&&z['ID processo']}
+  if(e.tipo==='agenda'){const a=tab('Compromissos').find(a=>a['ID compromisso']===e.alvo);return a&&a['ID processo']}
+  if(e.tipo.startsWith('atendimento')){return(st.at[e.alvo]||{}).processo}
+  return null;
+}
+function descE(e){
+  const d=e.dados||{};
+  if(e.tipo==='prazo')return`Prazo ${e.alvo}: `+[d.sit&&'situação “'+d.sit+'”',d.resp!==undefined&&'responsável '+nome(d.resp),d.evid&&'evidência registrada'].filter(Boolean).join(', ')||'nota adicionada';
+  if(e.tipo==='agenda')return`Compromisso ${e.alvo}: `+([d.sit&&'“'+d.sit+'”',d.resp!==undefined&&'responsável '+nome(d.resp)].filter(Boolean).join(', ')||'nota adicionada');
+  if(e.tipo==='atendimento.novo')return`Protocolo ${e.alvo} aberto: ${d.assunto}`;
+  if(e.tipo==='atendimento')return`Atendimento ${e.alvo}: `+([d.status&&'“'+d.status+'”',d.resp&&'responsável '+nome(d.resp)].filter(Boolean).join(', ')||'nota adicionada');
+  if(e.tipo==='lancamento')return`${e.alvo} lançado no sistema oficial`;
+  if(e.tipo==='nota')return{versao:'Nota Pública: nova versão',revisao:'Nota Pública enviada à direção',aprovar:'Nota Pública aprovada (v'+d.v+')',devolver:'Nota Pública devolvida para ajustes',publicar:'Nota Pública divulgada (simulação)'}[d.acao];
+  if(e.tipo==='redistribuicao')return`Carteira de ${nome(e.alvo)} redistribuída para ${nome(d.para)}`;
+  return e.tipo;
+}
+const TF={tipo:''};
+V.timeline=()=>{
+  let L=[...log].reverse();if(TF.tipo)L=L.filter(e=>e.tipo.startsWith(TF.tipo));
+  let last='';
+  return`<style>.tl{position:relative;padding-left:28px}.tl:before{content:"";position:absolute;left:9px;top:6px;bottom:6px;width:2px;background:var(--line)}
+  .tl .ev{position:relative;margin:0 0 12px}.tl .dot{position:absolute;left:-25px;top:16px;width:14px;height:14px;border-radius:50%;border:3px solid var(--card)}
+  .tl .day{margin:18px 0 8px -28px;font-weight:600;font-size:15px}.tl .ev .card{padding:12px 14px}</style>
+  <div class="sec" style="margin-top:0"><p class="muted" style="margin:0">Tudo o que a equipe fez durante a contingência, em ordem, com autor e vínculo ao processo.</p>
+  <select class="fi" id="tlf" style="max-width:240px"><option value="">Todos os eventos</option>${[['prazo','Prazos'],['agenda','Agenda'],['atendimento','Atendimentos'],['redistribuicao','Redistribuições'],['lancamento','Retomada']].map(([v,t])=>`<option value="${v}"${TF.tipo===v?' selected':''}>${t}</option>`).join('')}</select></div>
+  <div class="tl">${L.map(e=>{const dt=new Date(e.ts),day=fd(iso(dt));const h=day!==last?`<div class="day">${day===fd(iso(today()))?'Hoje, '+day:day}</div>`:'';last=day;const ic=TL_ICON[e.tipo]||['Evento','var(--mut)'];const pr=procOf(e);
+   const link=e.tipo==='prazo'?`data-pz="${esc(e.alvo)}"`:e.tipo==='agenda'?`data-ag="${esc(e.alvo)}"`:e.tipo.startsWith('atendimento')?`data-at="${esc(e.alvo)}"`:'';
+   return h+`<div class="ev"><span class="dot" style="background:${ic[1]}"></span><div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="mono muted">${p2(dt.getHours())}:${p2(dt.getMinutes())}</span><span class="flag" style="border-color:${ic[1]};color:${ic[1]}">${ic[0]}</span><b style="font-size:15px">${esc(descE(e))}</b></div>
+   <div class="muted" style="font-size:14px;margin-top:4px"><span class="av" style="display:inline-grid;width:22px;height:22px;font-size:10px;vertical-align:middle">${esc(ini(nome(e.user)))}</span> ${esc(nome(e.user))}${e.nota?' · '+esc(e.nota):''}</div>
+   <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">${link?`<button class="btn" style="min-height:36px;padding:5px 12px" ${link}>Abrir</button>`:''}${pr?`<button class="btn" style="min-height:36px;padding:5px 12px" data-proc="${esc(pr)}">Dossiê ${esc(pr)}</button>`:''}</div></div></div>`}).join('')||'<div class="card muted" style="margin-left:-28px">Nenhum evento ainda. Registre uma ação ou carregue o cenário de demonstração no Painel.</div>'}</div>`;
+};
+const PF={q:'',area:'',trib:'',pg:0};
+V.processos=()=>{
+  const PZ=prazos().filter(x=>x.aberto);const by={};PZ.forEach(x=>{const k=x.z['ID processo'];(by[k]=by[k]||[]).push(x)});
+  let L=tab('Processos');
+  if(PF.area)L=L.filter(p=>p['Área']===PF.area);if(PF.trib)L=L.filter(p=>p.Tribunal===PF.trib);
+  if(PF.q){const q=PF.q.toLowerCase();L=L.filter(p=>[p['ID processo'],p['Referência interna (não CNJ)'],(CL[p['ID cliente']]||{})['Razão social']].join(' ').toLowerCase().includes(q))}
+  const score=p=>{const a=by[p['ID processo']]||[];return a.length?Math.min(...a.map(x=>x.tratado?99:x.rank)):98};
+  L.sort((a,b)=>score(a)-score(b));
+  const per=40,pgs=Math.max(1,Math.ceil(L.length/per));PF.pg=Math.min(PF.pg,pgs-1);
+  return`<div class="filters"><input id="pq" type="search" placeholder="Buscar por P0000, ATL-… ou cliente" value="${esc(PF.q)}" aria-label="Buscar processo">
+  <select id="pa" aria-label="Área"><option value="">Todas as áreas</option>${['Empresarial','Tributário','Cível','Consumidor','Trabalhista'].map(a=>`<option${PF.area===a?' selected':''}>${a}</option>`).join('')}</select>
+  <select id="pt" aria-label="Tribunal"><option value="">Todos os tribunais</option>${['TRF-1','TJBA','TRT-5'].map(a=>`<option${PF.trib===a?' selected':''}>${a}</option>`).join('')}</select></div>
+  <p class="muted" style="margin:0 0 10px">${L.length} processos, ordenados pelo prazo aberto mais crítico.</p>
+  <div class="card scroll" style="padding:6px 12px"><table class="t stack"><thead><tr><th>Processo</th><th>Cliente</th><th>Área · tribunal</th><th>Fase · situação</th><th>Responsável</th><th>Prazos abertos</th><th></th></tr></thead><tbody>
+  ${L.slice(PF.pg*per,PF.pg*per+per).map(p=>{const a=(by[p['ID processo']]||[]).sort((x,y)=>x.rank-y.rank);const f=a[0];return`<tr><td><b class="mono">${esc(p['ID processo'])}</b><br><span class="muted mono">${esc(p['Referência interna (não CNJ)'])}</span></td><td>${esc((CL[p['ID cliente']]||{})['Razão social'])}</td><td>${esc(p['Área'])} · ${esc(p.Tribunal)}</td><td>${esc(p.Fase)} · ${esc(p['Situação'])}</td><td>${esc(nome(eff(p['ID responsável'])))}</td>
+  <td>${a.length?`${a.length} · <span style="color:${FX_COL[f.faixa]}">${esc(f.tratado?'tratado':f.faixa)}</span>`:'—'}</td><td><button class="btn" style="min-height:36px;padding:5px 12px" data-proc="${esc(p['ID processo'])}">Dossiê</button></td></tr>`}).join('')}</tbody></table></div>
+  <div class="pager"><button class="btn" id="ppv" ${PF.pg?'':'disabled'}>Anterior</button><span class="muted">${PF.pg+1} de ${pgs}</span><button class="btn" id="pnx" ${PF.pg<pgs-1?'':'disabled'}>Próxima</button></div>`;
+};
+V.dossie=()=>{
+  const p=PR[DOS];if(!p)return`<div class="card">Escolha um processo na lista de <a href="#processos">Processos</a> ou pela busca no topo.</div>`;
+  const cl=CL[p['ID cliente']]||{};const ev=[];
+  const add=(dt,kind,title,sub,attr,cont)=>dt&&ev.push({dt:pd(dt)||new Date(dt),kind,title,sub,attr,cont});
+  add(p['Última atualização'],'Base','Última movimentação registrada: '+p['Última movimentação'],p.Fase+' · '+p['Situação'],'');
+  tab('Tarefas').filter(t=>t['ID processo']===DOS).forEach(t=>add(t.Vencimento,'Tarefa',t['Descrição']+' ('+t.Status+')',t['ID tarefa']+' · '+nome(t['ID responsável']),''));
+  prazos().filter(x=>x.z['ID processo']===DOS).forEach(x=>add(x.z['Prazo processual registrado']||x.z['Prazo interno'],'Prazo',x.z['Ato previsto']+' · '+x.sit,x.z['ID prazo']+' · '+nome(x.resp)+' · '+x.faixa+(x.z['Prazo processual registrado']?'':' · data interna'),`data-pz="${esc(x.z['ID prazo'])}"`));
+  tab('Compromissos').filter(a=>a['ID processo']===DOS).forEach(a=>{const c=st.ag[a['ID compromisso']]||{};add(a['Início'],'Compromisso',a.Tipo+' · '+(c.sit||a.Status),a['ID compromisso']+' · '+a.Modalidade+' · '+nome(c.resp||eff(a['ID responsável'])),`data-ag="${esc(a['ID compromisso'])}"`)});
+  tab('Atendimentos').filter(a=>a['ID processo']===DOS).forEach(a=>add(a.Recebimento,'Atendimento',a['Solicitação']+' ('+a.Status+')',a['ID atendimento']+' · retorno previsto '+fd(a['Retorno previsto']),''));
+  log.filter(e=>procOf(e)===DOS).forEach(e=>ev.push({dt:new Date(e.ts),kind:'Contingência',title:descE(e),sub:nome(e.user)+(e.nota?' · '+e.nota:''),attr:e.tipo==='prazo'?`data-pz="${esc(e.alvo)}"`:e.tipo==='agenda'?`data-ag="${esc(e.alvo)}"`:e.tipo.startsWith('atendimento')?`data-at="${esc(e.alvo)}"`:'',cont:1}));
+  ev.sort((a,b)=>a.dt-b.dt);
+  const t0=today();let marked=false;
+  const col={Base:'var(--mut)',Tarefa:'#3b82c4',Prazo:'var(--acc)',Compromisso:'#7d4fd6',Atendimento:'var(--ok)',Contingência:'var(--ink)'};
+  const items=ev.map(e=>{let h='';if(!marked&&e.dt>=t0){marked=true;h=`<div class="now"><span>Hoje · incidente ATL-INC-2026-001</span></div>`}
+   return h+`<div class="ev"><span class="dot" style="background:${col[e.kind]}"></span><div class="card" ${e.attr?`role="button" tabindex="0" style="cursor:pointer" ${e.attr}`:''}><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="mono muted">${fd(iso(e.dt))}${e.dt.getHours()?' '+p2(e.dt.getHours())+':'+p2(e.dt.getMinutes()):''}</span><span class="flag" style="border-color:${col[e.kind]};color:${e.kind==='Contingência'?'var(--ink)':col[e.kind]}">${e.kind==='Contingência'?'Registro de contingência':e.kind+(e.dt<t0?'':'')}</span><b style="font-size:15px">${esc(e.title)}</b></div><div class="muted" style="font-size:14px;margin-top:3px">${esc(e.sub)}</div></div></div>`}).join('')+(marked?'':`<div class="now"><span>Hoje · incidente ATL-INC-2026-001</span></div>`);
+  const ab=prazos().filter(x=>x.z['ID processo']===DOS&&x.aberto);
+  return`<style>.tl{position:relative;padding-left:28px}.tl:before{content:"";position:absolute;left:9px;top:6px;bottom:6px;width:2px;background:var(--line)}.tl .ev{position:relative;margin:0 0 10px}.tl .dot{position:absolute;left:-25px;top:16px;width:14px;height:14px;border-radius:50%;border:3px solid var(--bg)}.tl .ev .card{padding:10px 14px}
+  .now{margin:16px 0 14px -28px;border-top:2px dashed var(--acc);position:relative}.now span{position:relative;top:-11px;background:var(--bg);padding-right:8px;color:var(--acc);font-weight:600;font-size:13px}</style>
+  <p style="margin:0 0 12px"><a href="#processos">← Processos</a></p>
+  <div class="grid k2" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">
+   <div class="card"><h2 style="font-size:22px">${esc(cl['Razão social'])}</h2><p class="muted" style="margin:4px 0 12px">${esc(cl.Perfil)} · reporte ${esc(String(cl['Frequência de reporte']||'').toLowerCase())} · contato ${esc(cl['Contato corporativo'])}</p>
+    <dl class="kv" style="margin:0"><dt>Referência interna</dt><dd class="mono">${esc(p['Referência interna (não CNJ)'])}</dd><dt>Área · tribunal</dt><dd>${esc(p['Área'])} · ${esc(p.Tribunal)}</dd><dt>Fase · situação</dt><dd>${esc(p.Fase)} · ${esc(p['Situação'])}</dd><dt>Responsável</dt><dd>${esc(nome(eff(p['ID responsável'])))}${eff(p['ID responsável'])!==p['ID responsável']?' <span class="flag w">redistribuído</span>':''}</dd><dt>Responsável do cliente</dt><dd>${esc(nome(cl['ID responsável']))}</dd></dl></div>
+   <div class="card"><div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+    <div class="kpi ${ab.some(x=>!x.tratado&&x.rank<=2)?'c':''}"><b>${ab.filter(x=>!x.tratado).length}</b><span>prazos abertos a tratar</span></div>
+    <div class="kpi"><b>${ab.filter(x=>x.tratado).length}</b><span>tratados na contingência</span></div>
+    <div class="kpi"><b>${log.filter(e=>procOf(e)===DOS).length}</b><span>registros de contingência</span></div></div>
+    <p class="muted" style="font-size:13px;margin:14px 0 0">A linha do tempo junta o que estava na base às 10h com o que a equipe registrou depois. Clique num prazo ou compromisso para tratá-lo.</p></div>
+  </div>
+  <div class="sec"><h2>Linha do tempo</h2><span class="muted" style="font-size:13px">${ev.length} eventos</span></div>
+  <div class="tl">${items}</div>`;
+};
+V.equipe=()=>{
+  const PZ=prazos().filter(x=>x.aberto&&!x.tratado);const t0=today(),t7=new Date(+t0+8*864e5);
+  const AG=tab('Compromissos').filter(a=>{const d=pd(a['Início']);return d>=t0&&d<t7});
+  const papel=e=>e.disp!=='Ativo'?'Ausente: carteira deve ser redistribuída':e.funcao==='Advogado'?'Valida prazos, protocola, responde ao cliente':'Triagem de e-mails, registro, apoio documental';
+  const card=e=>{const id=e.id;const pz=PZ.filter(x=>x.resp===id),urg=pz.filter(x=>x.rank<=2).length,at=Object.values(st.at).filter(a=>a.resp===id&&a.status!=='Respondido').length,ag=AG.filter(a=>((st.ag[a['ID compromisso']]||{}).resp||eff(a['ID responsável']))===id).length;
+   const red=st.redis[id];
+   return`<div class="card"><div style="display:flex;gap:12px;align-items:center"><span class="av" style="width:42px;height:42px;font-size:15px;${e.disp!=='Ativo'?'background:var(--crit)':''}">${esc(ini(e.nome))}</span><div><b>${esc(e.nome)}</b><div class="muted" style="font-size:14px">${esc(e.funcao)} · ${esc(e.area)}</div></div><span class="flag ${e.disp==='Ativo'?'o':'c'}" style="margin-left:auto">${esc(e.disp)}</span></div>
+   <p style="font-size:14px;margin:10px 0">${esc(papel(e))}</p>
+   ${red?`<p class="flag w">Carteira redistribuída para ${esc(nome(red))}</p>`:`<div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center">${[[pz.length,'prazos'],[urg,'urgentes'],[ag,'agenda 7d'],[at,'atend.']].map(([n,l],i)=>`<div style="background:var(--bg);border-radius:8px;padding:8px 4px"><b style="font-size:20px;${i===1&&n?'color:var(--crit)':''}">${n}</b><div class="muted" style="font-size:12px">${l}</div></div>`).join('')}</div>`}
+   ${e.disp!=='Ativo'&&!red?`<button class="btn p" style="margin-top:12px;width:100%" data-redis="${esc(id)}">Redistribuir carteira</button>`:''}</div>`};
+  return`<div class="card" style="margin-bottom:14px"><h2 style="font-size:18px">Comitê de crise</h2><p style="margin:6px 0 0;font-size:15px"><b>Direção institucional</b> coordena e decide escalonamentos · <b>advogados</b> respondem pela validação técnica de prazos e pela comunicação com clientes da carteira · <b>assistentes</b> fazem triagem da caixa de entrada e registro. Quem valida o quê está travado no sistema.</p></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))">${Object.values(E).map(card).join('')}</div>`;
+};
+function openRedis(id){
+  const e=E[id];const area=Object.values(E).filter(x=>x.area===e.area&&x.disp==='Ativo'&&x.funcao==='Advogado');
+  open(head('Redistribuir carteira de '+esc(e.nome),'Prazos e compromissos abertos passam para outro profissional. O responsável original fica preservado na base para a reconciliação.')+`<div class="db">
+   <label class="f" for="rp">Novo responsável</label><select class="fi" id="rp">${respOpts(area[0]&&area[0].id)}</select>
+   <label class="f" for="nt">Justificativa</label><textarea class="fi" id="nt">Profissional em férias durante a contingência</textarea><div class="err" id="er"></div></div>
+   <div class="df"><button class="btn" data-x>Cancelar</button><button class="btn p" id="sv">Redistribuir</button></div>`,()=>{
+   $('#sv').onclick=async()=>{if(need())return;if(!isAdv())return $('#er').textContent='Somente advogado ou direção pode redistribuir carteira.';
+    await commit('redistribuicao',id,{para:$('#rp').value,escopo:'prazos e compromissos abertos'},$('#nt').value.trim());close();toast('Carteira redistribuída');render()}});
+}
+async function seedDemo(){
+  const keep=user;const as=id=>{const e=id==='DIR'?DIR:E[id];user={id,nome:e.nome,funcao:e.funcao}};
+  const N='[Cenário de demonstração]';
+  const venc=prazos().filter(x=>x.faixa==='Vencido no registro').slice(0,3);
+  const tres=prazos().filter(x=>x.faixa==='Até 3 dias').slice(0,2);
+  as('DIR');await commit('redistribuicao','E07',{para:'E02',escopo:'prazos e compromissos abertos'},N+' Lívia em férias; carteira trabalhista assumida por Rafael');
+  for(const [mid,uid,tipo,sg] of [['MSG-016','E05','Pedido de posicionamento institucional','Confidencial'],['MSG-018','E05','Pedido de posicionamento institucional','Confidencial'],['MSG-015','E01','Questão de segurança da informação','Restrito: não trafegar anexos por e-mail'],['MSG-010','E06','Solicitação de cliente','Confidencial'],['MSG-017','E04','Pedido de posicionamento institucional','Confidencial']]){
+    as(uid==='E05'?'E10':uid==='E06'?'E11':uid==='E04'?'E09':'E11');const m=MAILS.find(x=>x.id===mid);const g=guessFromMail(m);const cli=g.cli;const per=(CL[cli]||{}).Perfil;
+    const id='CTG-'+String(st.seqAt+1).padStart(4,'0');
+    await commit('atendimento.novo',id,{assunto:m.as,tipo,cliente:cli,processo:g.proc,resp:uid,sigilo:sg,status:'Aberto',prazo:new Date(+pd(m.ts)+(SLA[per]||8)*36e5).toISOString(),msg:mid},N+' Origem: '+mid);
+  }
+  if(venc[0]){as('E11');await commit('prazo',venc[0].z['ID prazo'],{sit:'Em verificação'},N+' Conferindo pasta física e e-mails do responsável')}
+  if(venc[1]){as('E08');await commit('prazo',venc[1].z['ID prazo'],{sit:'Indisponibilidade documentada',evid:'Certidão de indisponibilidade do portal emitida 04/12 11h (simulada)'},N)}
+  if(venc[2]){as('E02');await commit('prazo',venc[2].z['ID prazo'],{sit:'Escalonado à direção'},N+' Sem como confirmar cumprimento; decisão sobre peticionamento físico')}
+  if(tres[0]){as('E03');await commit('prazo',tres[0].z['ID prazo'],{sit:'Validado: prazo mantido'},N+' Data conferida em intimação recebida por e-mail')}
+  const a=Object.keys(st.at)[0];if(a){as('E05');await commit('atendimento',a,{status:'Respondido'},N+' Nota institucional enviada ao contato do cliente às 19h')}
+  const ag=tab('Compromissos').find(c=>{const d=pd(c['Início']);return d>=today()&&c.Status==='A confirmar'});
+  if(ag){as('E11');await commit('agenda',ag['ID compromisso'],{sit:'Confirmado com o cliente'},N+' Confirmado por e-mail com o contato corporativo')}
+  as('E05');await commit('nota','NOTA-01',{acao:'versao',texto:NOTA_BASE},N+' Primeira versão');await commit('nota','NOTA-01',{acao:'revisao',v:1},N+' Enviada à direção');
+  user=keep;toast('Cenário de demonstração carregado');render();
+}
+
+const AGS={mode:'semana',date:null,quem:'meus',tipo:''};
+const TP_COL={'Audiência':'var(--acc)','Reunião com cliente':'#3b82c4','Diligência':'#7d4fd6'};
+const DOW=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'],MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const wk0=d=>addD(d,-d.getDay());
+function agItems(){
+  return tab('Compromissos').map(a=>{const c=st.ag[a['ID compromisso']]||{};const resp=c.resp||eff(a['ID responsável']);const sit=c.sit||a.Status;
+    return{a,id:a['ID compromisso'],ini:pd(a['Início']),fim:pd(a.Fim),resp,sit,ok:/Confirmado|Substituto/.test(sit),alerta:!resp||ferias(resp)}})
+   .filter(x=>(AGS.quem==='todos'||(AGS.quem==='meus'?(user&&user.id!=='DIR'?x.resp===user.id:true):AGS.quem==='alerta'?(x.alerta||!x.ok):x.resp===AGS.quem))&&(!AGS.tipo||x.a.Tipo===AGS.tipo))
+   .sort((p,q)=>p.ini-q.ini);
+}
+const chip=(x,full)=>`<button class="ev2${x.ok?' ok':''}${x.alerta?' al':''}" style="--c:${TP_COL[x.a.Tipo]||'var(--mut)'}" data-ag="${esc(x.id)}" title="${esc(x.a.Tipo+' · '+((CL[x.a['ID cliente']]||{})['Razão social']||'')+' · '+nome(x.resp))}"><span class="mono">${p2(x.ini.getHours())}:${p2(x.ini.getMinutes())}</span> ${esc(full?x.a.Tipo+' · '+((CL[x.a['ID cliente']]||{})['Razão social']||''):x.a.Tipo.replace('Reunião com cliente','Reunião'))}${full?`<small>${esc(nome(x.resp))} · ${esc(x.a.Modalidade)} · ${esc(x.sit)}</small>`:''}</button>`;
+V.agenda=()=>{
+  if(!AGS.date){const t=today(),first=pd('2026-12-05');AGS.date=t<first?first:t}
+  const L=agItems(),D=AGS.date,t0=today();const same=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
+  const onDay=d=>L.filter(x=>same(x.ini,d));
+  let title,body;
+  if(AGS.mode==='mes'){
+    const m0=new Date(D.getFullYear(),D.getMonth(),1),g0=wk0(m0);title=MES[D.getMonth()][0].toUpperCase()+MES[D.getMonth()].slice(1)+' de '+D.getFullYear();
+    body=`<div class="cal mo"><div class="dh7">${DOW.map(d=>`<span>${d}</span>`).join('')}</div><div class="g7">${Array.from({length:42},(_,i)=>{const d=addD(g0,i),ev=onDay(d);
+      return`<div class="cell${d.getMonth()!==D.getMonth()?' out':''}${same(d,t0)?' td':''}"><button class="dn" data-day="${iso(d)}">${d.getDate()}</button>${ev.slice(0,3).map(x=>chip(x)).join('')}${ev.length>3?`<button class="more" data-day="${iso(d)}">+${ev.length-3} mais</button>`:''}</div>`}).join('')}</div></div>`;
+  }else if(AGS.mode==='semana'){
+    const w=wk0(D),days=Array.from({length:7},(_,i)=>addD(w,i));title=fd(iso(days[0]))+' a '+fd(iso(days[6]))+' de '+days[6].getFullYear();
+    const hrs=[...new Set(L.filter(x=>x.ini>=w&&x.ini<addD(w,7)).map(x=>x.ini.getHours()))].sort((a,b)=>a-b);const H=hrs.length?hrs:[9,10,14,15];
+    body=`<div class="cal wk scroll"><div class="wg" style="grid-template-columns:56px repeat(7,minmax(118px,1fr))"><span></span>${days.map(d=>`<button class="wd${same(d,t0)?' td':''}" data-day="${iso(d)}">${DOW[d.getDay()]} <b>${d.getDate()}</b><small>${onDay(d).length||''}</small></button>`).join('')}
+     ${H.map(h=>`<span class="hr mono">${p2(h)}:00</span>${days.map(d=>{const ev=onDay(d).filter(x=>x.ini.getHours()===h);return`<div class="slot">${ev.slice(0,4).map(x=>chip(x)).join('')}${ev.length>4?`<button class="more" data-day="${iso(d)}">+${ev.length-4}</button>`:''}</div>`}).join('')}`).join('')}</div></div>`;
+  }else{
+    const ev=onDay(D);title=DOW[D.getDay()]+', '+D.getDate()+' de '+MES[D.getMonth()];
+    const hrs=[...new Set(ev.map(x=>x.ini.getHours()))];
+    body=`<div class="cal dy">${hrs.map(h=>`<div class="dyrow"><span class="hr mono">${p2(h)}:00</span><div class="dylist">${ev.filter(x=>x.ini.getHours()===h).map(x=>chip(x,1)).join('')}</div></div>`).join('')||'<div class="card muted">Nenhum compromisso neste dia com os filtros atuais.</div>'}</div>`;
+  }
+  const meus=user&&user.id!=='DIR';
+  return`<style>
+  .calbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.calbar h2{font-size:20px;margin-right:auto}
+  .seg2{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}.seg2 button{border:0;background:var(--card);min-height:40px;padding:6px 14px;cursor:pointer}.seg2 button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+  .cal{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+  .dh7,.g7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}.dh7 span{font-size:13px;color:var(--mut);padding:4px 6px}
+  .g7 .cell{min-height:112px;border-top:1px solid var(--line);border-left:1px solid var(--line);padding:4px;display:flex;flex-direction:column;gap:3px}.g7 .cell:nth-child(7n+1){border-left:0}
+  .cell.out{opacity:.45}.cell .dn{align-self:flex-start;border:0;background:none;font-weight:600;cursor:pointer;width:28px;height:28px;border-radius:50%}.cell.td .dn,.wd.td b{background:var(--acc);color:#111;border-radius:50%}
+  .ev2{display:block;width:100%;text-align:left;border:0;border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border-radius:5px;padding:3px 6px;font-size:12px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+  .ev2.al{box-shadow:inset 0 0 0 1px var(--crit)}.ev2.ok{opacity:.65}.ev2 small{display:block;color:var(--mut);font-size:12px;white-space:normal}
+  .more{border:0;background:none;color:var(--mut);font-size:12px;text-align:left;cursor:pointer;padding:2px 6px}
+  .wg{display:grid;gap:0;min-width:880px}.wd{border:0;background:none;padding:8px 4px;cursor:pointer;border-bottom:1px solid var(--line);font-size:13px;color:var(--mut)}.wd b{display:inline-grid;place-items:center;width:28px;height:28px;font-size:15px;color:var(--ink)}.wd small{display:block;font-size:12px}
+  .hr{font-size:12px;color:var(--mut);padding:8px 6px;border-top:1px solid var(--line)}.slot{border-top:1px solid var(--line);border-left:1px solid var(--line);padding:4px;display:flex;flex-direction:column;gap:3px;min-height:60px}
+  .dyrow{display:grid;grid-template-columns:64px 1fr;border-top:1px solid var(--line);padding:8px 0}.dyrow:first-child{border-top:0}.dylist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:6px}.dy .ev2{white-space:normal;font-size:14px;padding:8px 10px}
+  .lg{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:10px}.lg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
+  @media(max-width:600px){.g7 .cell{min-height:64px}.g7 .ev2{font-size:0;padding:0;height:6px;border-left-width:0;background:var(--c)}.g7 .more{font-size:11px;padding:0}}
+  </style>
+  <div class="calbar"><h2>${esc(title)}</h2>
+   <div class="seg2" role="group" aria-label="Visualização">${[['mes','Mês'],['semana','Semana'],['dia','Dia']].map(([k,t])=>`<button data-mode="${k}" aria-pressed="${AGS.mode===k}">${t}</button>`).join('')}</div>
+   <div class="seg2"><button data-nav="-1" aria-label="Anterior">‹</button><button data-nav="0">Hoje</button><button data-nav="1" aria-label="Próximo">›</button></div>
+   <select class="fi" id="agq" style="width:auto;min-height:40px" aria-label="De quem"><option value="meus"${AGS.quem==='meus'?' selected':''}>${meus?'Minha agenda':'Todos (direção)'}</option><option value="todos"${AGS.quem==='todos'?' selected':''}>Todo o escritório</option><option value="alerta"${AGS.quem==='alerta'?' selected':''}>Pendentes ou sem cobertura</option>${Object.values(E).map(e=>`<option value="${e.id}"${AGS.quem===e.id?' selected':''}>${esc(e.nome)}</option>`).join('')}</select>
+   <select class="fi" id="agt" style="width:auto;min-height:40px" aria-label="Tipo"><option value="">Todos os tipos</option>${Object.keys(TP_COL).map(t=>`<option${AGS.tipo===t?' selected':''}>${t}</option>`).join('')}</select>
+  </div>${body}
+  <div class="lg">${Object.entries(TP_COL).map(([k,c])=>`<span><i style="background:${c}"></i>${k}</span>`).join('')}<span><i style="box-shadow:inset 0 0 0 2px var(--crit)"></i>sem responsável ou de férias</span><span><i style="background:var(--mut);opacity:.5"></i>confirmado (esmaecido)</span></div>
+  <p class="muted" style="font-size:13px">${L.length} compromissos no filtro. A agenda do sistema está inacessível: confirmar com cliente ou tribunal e designar substituto quando necessário. Clique num compromisso para registrar.</p>`;
+};
+document.addEventListener('click',e=>{
+  const m=e.target.closest('[data-mode]');if(m){AGS.mode=m.dataset.mode;render();return}
+  const n=e.target.closest('[data-nav]');if(n){const k=+n.dataset.nav,D=AGS.date;AGS.date=k===0?today():AGS.mode==='mes'?new Date(D.getFullYear(),D.getMonth()+k,1):addD(D,k*(AGS.mode==='semana'?7:1));render();return}
+  const d=e.target.closest('[data-day]');if(d){AGS.date=pd(d.dataset.day);AGS.mode='dia';render()}
+});
+document.addEventListener('change',e=>{if(e.target.id==='agq'){AGS.quem=e.target.value;render()}else if(e.target.id==='agt'){AGS.tipo=e.target.value;render()}});
+
+/* ---------- login de demonstração e tema ---------- */
+const DEMO_PASS_HASH='55bdd6bb9b1839c8f8e7c3459e61f5537d0691c6b4c8fa827d594708f4d63db2';
+const loginOf=e=>e.id==='DIR'?'direcao':e.email.split('@')[0];
+function showLogin(msg){
+  const L=[DIR,...Object.values(E)];
+  $('#login').innerHTML=`<div class="lgbox"><div class="lgbrand"><svg width="44" height="44" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#ff4f00"/><path d="M32 12 50 50H40l-8-18-8 18H14z" fill="#111"/></svg><div><b>Atlas Contingência</b><span>Grupo Jurídico Atlas · acesso restrito</span></div></div>
+   <form id="lgf" autocomplete="off"><label class="f" for="lgu">Usuário</label><input class="fi" id="lgu" placeholder="nome.sobrenome" autocapitalize="none" required>
+   <label class="f" for="lgp">Senha</label><input class="fi" id="lgp" type="password" required>
+   <div class="err" id="lge">${esc(msg||'')}</div><button class="btn p" style="width:100%;margin-top:14px" type="submit">Entrar</button></form>
+   <details class="lgdemo"><summary>Acessos de demonstração</summary><p>Senha padrão para todos: <b class="mono">atlas2026</b></p>
+   <div class="lgl">${L.map(e=>`<button type="button" data-lg="${esc(loginOf(e))}"><span class="mono">${esc(loginOf(e))}</span><small>${esc(e.funcao)}${e.disp!=='Ativo'?' · férias':''}</small></button>`).join('')}</div></details>
+   <p class="hint" style="text-align:center">Protótipo para o hackathon. Em produção, o acesso usaria o login corporativo com segundo fator.</p></div>`;
+  $('#login').hidden=false;$('#lgu').focus();
+  $('#login').onclick=e=>{const b=e.target.closest('[data-lg]');if(b){$('#lgu').value=b.dataset.lg;$('#lgp').focus()}};
+  $('#lgf').onsubmit=async e=>{e.preventDefault();const u=$('#lgu').value.trim().toLowerCase();const who=L.find(x=>loginOf(x)===u);
+    if(!who)return $('#lge').textContent='Usuário não encontrado.';
+    if(who.disp!=='Ativo')return $('#lge').textContent='Acesso suspenso: profissional em férias.';
+    if(await sha($('#lgp').value)!==DEMO_PASS_HASH)return $('#lge').textContent='Senha incorreta.';
+    user={id:who.id,nome:who.nome,funcao:who.funcao};store.set('atlas.user',user);$('#login').hidden=true;setWho();AGS.quem='meus';render();toast('Bem-vindo(a), '+who.nome.split(' ')[0])};
+}
+function pickUser(){
+  if(!user)return showLogin();
+  open(head(esc(user.nome),esc(user.funcao)+' · sessão de demonstração')+`<div class="db"><p style="margin:0">Todas as ações desta sessão ficam registradas no livro de auditoria em seu nome.</p></div><div class="df"><button class="btn" data-x>Fechar</button><button class="btn p" id="lout">Sair</button></div>`,()=>{
+    $('#lout').onclick=()=>{user=null;store.set('atlas.user',null);close();setWho();showLogin()}});
+}
+function setTheme(t){document.documentElement.dataset.theme=t;store.set('atlas.theme',t);const b=$('#thBtn');if(b){b.innerHTML=t==='dark'?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>':'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></svg>';b.setAttribute('aria-label',t==='dark'?'Usar tema claro':'Usar tema escuro')}}
+
+/* ---------- comunicação institucional (Nota Pública) ---------- */
+const NOTA_BASE=`Comunicado aos clientes do Grupo Jurídico Atlas
+4 de dezembro de 2026
+
+Desde a manhã de hoje, 4 de dezembro, o Grupo Jurídico Atlas está com seu sistema interno de gestão jurídica indisponível. No mesmo período, portais eletrônicos do Poder Judiciário também apresentaram indisponibilidade. O e-mail corporativo segue funcionando e o atendimento continua ativo.
+
+O que sabemos até agora
+A causa, a extensão e a duração da indisponibilidade ainda estão em apuração. Até o momento, não há confirmação de perda ou de exposição de dados de clientes. Se houver qualquer mudança nessa avaliação, os clientes envolvidos serão informados diretamente.
+
+Medidas já adotadas
+• Ativamos nosso plano de contingência, com um comitê de crise coordenado pela direção do escritório.
+• Todos os prazos processuais estão sendo revistos um a um a partir do último registro disponível, com prioridade para os mais próximos. A indisponibilidade dos portais não suspende automaticamente os prazos: acompanhamos os comunicados oficiais dos tribunais e preservamos as evidências de cada situação.
+• Cada mensagem recebida por e-mail passa a ter um número de protocolo, um advogado responsável e um prazo de primeira resposta.
+• Compromissos e audiências estão sendo confirmados diretamente, e a carteira de profissionais ausentes foi redistribuída.
+• Todas as ações ficam registradas, para conferência quando o sistema voltar.
+
+Medidas em implementação
+• Definição de um canal seguro para o envio de documentos com informações restritas. Até essa indicação, pedimos que esses documentos não sejam enviados por e-mail; seu advogado responsável orientará como proceder.
+
+Como falar conosco
+Continue escrevendo para o advogado responsável pela sua carteira ou para contingencia@atlas.example. Toda mensagem recebe confirmação com número de protocolo. Durante o fim de semana, o mesmo endereço é acompanhado em regime de plantão para demandas urgentes. Se alguma providência for necessária da sua parte, nossa equipe entrará em contato.
+
+Próxima atualização
+Enviaremos um novo comunicado até as 12h de 5 de dezembro, ou antes, se houver fatos relevantes.
+
+Agradecemos a confiança e a compreensão.
+
+Direção do Grupo Jurídico Atlas`;
+const NOTA_RULES=[
+ [/garant/i,'Evite garantias sem respaldo (prazos, segurança ou retorno).'],
+ [/nenhum dado|n[ãa]o houve (vazamento|exposi)|dados (est[ãa]o )?seguros/i,'Afirma ausência de exposição sem confirmação. Prefira "não há confirmação".'],
+ [/ataque|hacker|invas[ãa]o|ransomware|v[íi]rus/i,'Atribui causa ainda não confirmada.'],
+ [/prazos? (est[ãa]o |foram )?suspens/i,'Afirma suspensão de prazos sem ato oficial.'],
+ [/(volta|retorna|normaliza)\w* (em|at[ée]) \d|previs[ãa]o de retorno (é|de) \d/i,'Promete horário de retorno sem respaldo.'],
+ [/\b(caos|gravíssim|catastr|desastre)/i,'Tom alarmista.'],
+ [/\b(C0\d\d|P\d{4}|Z\d{4}|ATL-\d{4})/,'Cita identificador de cliente ou processo: risco ao sigilo em comunicado coletivo.']];
+const NOTA_REQ=[[/apura|n[ãa]o h[áa] confirma/i,'Distingue fatos confirmados de não confirmados'],[/em implementa|previst/i,'Separa medidas adotadas de medidas previstas'],[/e-mail|canal|contato/i,'Informa canais de atendimento'],[/protocolo/i,'Explica o acompanhamento das solicitações'],[/sigil|confidencia|restrit/i,'Trata de confidencialidade e documentos sensíveis'],[/pr[óo]xima atualiza/i,'Informa quando haverá nova atualização'],[/prazo/i,'Esclarece a situação dos prazos']];
+function notaState(){return st.nota||(st.nota={vers:[],status:'Sem rascunho',aprov:null,pub:null})}
+function applyNota(e){const n=notaState(),d=e.dados||{};
+  if(d.acao==='versao'){n.vers.push({v:n.vers.length+1,texto:d.texto,por:e.user,em:e.ts});n.status='Rascunho';n.aprov=null}
+  else if(d.acao==='revisao')n.status='Em revisão da direção';
+  else if(d.acao==='devolver')n.status='Rascunho';
+  else if(d.acao==='aprovar'){n.status='Aprovada';n.aprov={v:d.v,por:e.user,em:e.ts}}
+  else if(d.acao==='publicar'){n.status='Divulgada (simulação)';n.pub={v:d.v,por:e.user,em:e.ts}}}
+const checkNota=t=>({alerts:NOTA_RULES.filter(r=>r[0].test(t)).map(r=>r[1]),req:NOTA_REQ.map(r=>[r[1],r[0].test(t)])});
+V.comunicacao=()=>{
+  const n=notaState(),cur=n.vers.length?n.vers[n.vers.length-1]:null,txt=cur?cur.texto:NOTA_BASE,ck=checkNota(txt);
+  const isDir=user&&user.id==='DIR';const msgs=MAILS.filter(m=>+m.id.slice(4)>=13);
+  const stCol={'Rascunho':'w','Em revisão da direção':'a','Aprovada':'o','Divulgada (simulação)':'o','Sem rascunho':''}[n.status];
+  return`<style>.nota{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px}@media(max-width:1000px){.nota{grid-template-columns:1fr}}
+  #ntx{width:100%;min-height:520px;font:15px/1.6 Geist,system-ui,sans-serif;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:14px}
+  .ck li{list-style:none;margin:4px 0;font-size:14px}.ck{padding:0;margin:6px 0 0}</style>
+  <div class="calbar" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px"><h2 style="font-size:20px;margin-right:auto">Nota Pública Institucional</h2><span class="flag ${stCol}" style="font-size:14px;padding:4px 10px">${esc(n.status)}${cur?' · versão '+cur.v:''}</span></div>
+  <div class="nota"><div class="card">
+   <textarea id="ntx" aria-label="Texto da nota" ${n.status==='Em revisão da direção'&&!isDir?'readonly':''}>${esc(txt)}</textarea>
+   <div class="err" id="nter"></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+    <button class="btn" id="ntSave">Salvar nova versão</button>
+    ${n.status==='Rascunho'?'<button class="btn p" id="ntRev">Enviar para aprovação da direção</button>':''}
+    ${n.status==='Em revisão da direção'?(isDir?'<button class="btn p" id="ntOk">Aprovar versão '+cur.v+'</button><button class="btn" id="ntBack">Devolver com ajustes</button>':'<span class="muted" style="align-self:center">Aguardando a direção. Entre como "direcao" para aprovar.</span>'):''}
+    ${n.status==='Aprovada'?'<button class="btn p" id="ntPub">Registrar divulgação (simulada)</button>':''}
+    <button class="btn" id="ntCopy">Copiar texto</button></div>
+   <p class="hint">Fluxo: redação → aprovação obrigatória da direção → divulgação. Nenhum envio real é feito. Editar depois de aprovada gera nova versão e exige nova aprovação.</p></div>
+  <div class="grid" style="align-content:start">
+   <div class="card"><h3 style="font-size:16px">Verificação automática do texto</h3>
+    ${ck.alerts.length?`<ul class="ck">${ck.alerts.map(a=>`<li style="color:var(--crit)">✕ ${esc(a)}</li>`).join('')}</ul>`:'<p style="color:var(--ok);font-size:14px;margin:6px 0">Nenhuma promessa, causa ou alarme indevido encontrado.</p>'}
+    <ul class="ck">${ck.req.map(([t,ok])=>`<li style="color:${ok?'var(--ok)':'var(--warn)'}">${ok?'✓':'!'} ${esc(t)}</li>`).join('')}</ul>
+    <p class="hint">Regras do guia de entregáveis 06 e do Anexo G. Apoio à revisão: não substitui a leitura humana.</p></div>
+   <div class="card"><h3 style="font-size:16px">Responde às mensagens</h3>${msgs.map(m=>`<div style="font-size:14px;padding:5px 0;border-bottom:1px solid var(--line)"><span class="mono muted">${m.id}</span> ${esc(m.as)}<br><span class="muted">${esc(m.de.split('@')[1].split('.')[0])}</span></div>`).join('')}</div>
+   <div class="card"><h3 style="font-size:16px">Versões</h3>${n.vers.slice().reverse().map(v=>`<div style="font-size:14px;padding:5px 0;border-bottom:1px solid var(--line)"><b>v${v.v}</b> · ${esc(nome(v.por))} · <span class="mono muted">${fdt(new Date(v.em))}</span>${n.aprov&&n.aprov.v===v.v?' <span class="flag o">aprovada por '+esc(nome(n.aprov.por))+'</span>':''}${n.pub&&n.pub.v===v.v?' <span class="flag o">divulgada</span>':''}</div>`).join('')||'<p class="muted" style="font-size:14px">Texto-base sugerido. Salve para criar a versão 1.</p>'}</div>
+  </div></div>`;
+};
+function bindNota(){
+  const n=notaState(),cur=n.vers[n.vers.length-1];
+  on('#ntSave','click',async()=>{if(need())return;const t=$('#ntx').value.trim();if(cur&&t===cur.texto)return $('#nter').textContent='Nada mudou desde a última versão.';await commit('nota','NOTA-01',{acao:'versao',texto:t},'Nova versão da nota');toast('Versão salva');render()});
+  on('#ntRev','click',async()=>{if(need())return;if($('#ntx').value.trim()!==cur.texto)return $('#nter').textContent='Salve a versão antes de enviar.';const ck=checkNota(cur.texto);if(ck.alerts.length)return $('#nter').textContent='Corrija os alertas da verificação antes de enviar.';await commit('nota','NOTA-01',{acao:'revisao',v:cur.v},'Enviada à direção');toast('Enviada para aprovação');render()});
+  on('#ntOk','click',async()=>{if(user.id!=='DIR')return;await commit('nota','NOTA-01',{acao:'aprovar',v:cur.v},'Aprovada pela direção');toast('Nota aprovada');render()});
+  on('#ntBack','click',async()=>{await commit('nota','NOTA-01',{acao:'devolver',v:cur.v},'Devolvida para ajustes');render()});
+  on('#ntPub','click',async()=>{if(need())return;await commit('nota','NOTA-01',{acao:'publicar',v:n.aprov.v},'Divulgação simulada aos clientes');toast('Divulgação registrada');render()});
+  on('#ntCopy','click',async()=>{try{await navigator.clipboard.writeText($('#ntx').value);toast('Texto copiado')}catch(e){toast('Selecione e copie manualmente')}});
+}
+
+/* ---------- notificações ---------- */
+function notifs(){
+  if(!DB||!user)return[];const out=[];const me=user.id,dir=me==='DIR';const mine=x=>dir||x===me;
+  const pz=prazos().filter(x=>x.aberto&&!x.tratado&&mine(x.resp));
+  const v=pz.filter(x=>x.faixa==='Vencido no registro').length,h=pz.filter(x=>x.d===0||x.d===1).length,sd=pz.filter(x=>x.faixa==='Sem data').length;
+  if(v)out.push(['c',`${dir?'':'Você tem '}${v} prazo${v>1?'s':''} vencido${v>1?'s':''} no registro sem verificação`,'#prazos',{faixa:'Vencido no registro'}]);
+  if(h)out.push(['c',`${h} prazo${h>1?'s':''} vence${h>1?'m':''} hoje ou amanhã`,'#prazos',{faixa:'Até 3 dias'}]);
+  if(sd)out.push(['w',`${sd} prazo${sd>1?'s':''} sem data processual`,'#prazos',{faixa:'Sem data'}]);
+  const late=Object.values(st.at).filter(a=>a.status!=='Respondido'&&new Date(a.prazo)<new Date()&&mine(a.resp));
+  if(late.length)out.push(['c',`${late.length} atendimento${late.length>1?'s':''} fora do prazo de resposta`,'#atendimentos']);
+  const cx=MAILS.filter(m=>!st.mail[m.id]).length;if(cx&&(dir||E[me]&&E[me].funcao!=='Advogado'))out.push(['w',`${cx} e-mail${cx>1?'s':''} aguardando protocolo`,'#caixa']);
+  const n=notaState();if(n.status==='Em revisão da direção'&&dir)out.push(['a','Nota Pública aguardando sua aprovação','#comunicacao']);
+  if(n.status==='Rascunho'&&!dir)out.push(['w','Nota Pública em rascunho: enviar para aprovação','#comunicacao']);
+  const t0=today(),t1=addD(t0,2);const ag=(tab('Compromissos').filter(a=>{const d=pd(a['Início']);const c=st.ag[a['ID compromisso']]||{};return d>=t0&&d<t1&&mine(c.resp||eff(a['ID responsável']))&&!/Confirmado|Substituto/.test(c.sit||a.Status)})).length;
+  if(ag)out.push(['w',`${ag} compromisso${ag>1?'s':''} até amanhã sem confirmação`,'#agenda']);
+  return out;
+}
+function paintBell(){const n=notifs();const b=$('#bellN');b.textContent=n.length;b.hidden=!n.length;
+  $('#bellP').innerHTML=`<div style="padding:10px 12px;font-weight:600;border-bottom:1px solid var(--line)">Notificações${user?' de '+esc(user.nome.split(' ')[0]):''}</div>`+(n.map((x,i)=>`<button data-nt="${i}"><i class="nd ${x[0]}"></i>${esc(x[1])}</button>`).join('')||'<p class="muted" style="padding:12px;margin:0;font-size:14px">Tudo em dia.</p>');
+  $('#bellP').onclick=e=>{const b=e.target.closest('[data-nt]');if(!b)return;const x=n[+b.dataset.nt];if(x[3]){Object.assign(F,{faixa:'',flag:'',resp:'',sit:'',pg:0},x[3]);if(user.id!=='DIR'&&x[2]==='#prazos')F.resp=user.id}$('#bellP').hidden=true;location.hash===x[2]?render():location.hash=x[2]}}
+
+/* ---------- relatório de turno ---------- */
+const RT={h:8};
+V.relatorio=()=>{
+  const now=new Date(),ini=RT.h?new Date(+now-RT.h*36e5):new Date(2026,11,4,10);
+  const L=log.filter(e=>new Date(e.ts)>=ini);const by={};L.forEach(e=>by[e.user]=(by[e.user]||0)+1);
+  const pzT=L.filter(e=>e.tipo==='prazo'&&e.dados.sit);const cnt=k=>pzT.filter(e=>e.dados.sit===k).length;
+  const atN=L.filter(e=>e.tipo==='atendimento.novo').length,atR=L.filter(e=>e.tipo==='atendimento'&&e.dados.status==='Respondido').length;
+  const all=prazos().filter(x=>x.aberto),pend=all.filter(x=>!x.tratado);
+  const crit=pend.filter(x=>x.rank<=2).sort((a,b)=>a.rank-b.rank||(a.d??-9)-(b.d??-9)).slice(0,10);
+  const n=notaState();
+  return`<style>@media print{.side,.hd,.banner,footer,.noprint,.toast{display:none!important}.app{display:block}main{padding:0}.card{break-inside:avoid;border-color:#ccc}body{background:#fff;color:#000}}
+  .rt h3{font-size:16px;margin:0 0 8px}.rt table{width:100%}</style>
+  <div class="noprint" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px"><select class="fi" id="rth" style="width:auto">${[[4,'Últimas 4 horas'],[8,'Últimas 8 horas'],[24,'Últimas 24 horas'],[0,'Desde o início do incidente']].map(([v,t])=>`<option value="${v}"${RT.h===v?' selected':''}>${t}</option>`).join('')}</select>
+   <button class="btn p" id="rtp">Imprimir ou salvar PDF</button><button class="btn" id="rtc">Copiar resumo</button></div>
+  <div class="rt grid">
+   <div class="card"><h2 style="font-size:22px">Relatório de turno · contingência ATL-INC-2026-001</h2><p class="muted" style="margin:6px 0 0">Período: ${fdt(ini)} a ${fdt(now)} · gerado por ${esc(user?user.nome:'—')} · cadeia de auditoria ${log.length?'com '+log.length+' registros, último hash '+esc(log[log.length-1].hash.slice(0,16)):'vazia'}</p></div>
+   <div class="grid k4">${[[L.length,'ações registradas no período'],[pzT.length,'prazos tratados'],[atN,'protocolos abertos'],[atR,'atendimentos respondidos'],[pend.filter(x=>x.rank<=2).length,'prazos críticos ainda pendentes','c'],[MAILS.filter(m=>!st.mail[m.id]).length,'e-mails sem protocolo','w']].map(([v,t,c])=>`<div class="card kpi ${c||''}"><b>${v}</b><span>${t}</span></div>`).join('')}</div>
+   <div class="grid k2"><div class="card"><h3>Prazos tratados por situação</h3>${['Em verificação','Indisponibilidade documentada','Protocolado (evidência)','Validado: prazo mantido','Escalonado à direção'].map(k=>`<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line);font-size:14px"><span>${k}</span><b>${cnt(k)}</b></div>`).join('')}</div>
+   <div class="card"><h3>Ações por profissional</h3>${Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([u,c])=>`<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line);font-size:14px"><span>${esc(nome(u))}</span><b>${c}</b></div>`).join('')||'<p class="muted">Sem ações no período.</p>'}</div></div>
+   <div class="card"><h3>Escalonamentos e decisões pendentes da direção</h3>${L.filter(e=>e.dados&&(e.dados.sit==='Escalonado à direção'||e.dados.status==='Encaminhado à direção')).map(e=>`<p style="font-size:14px;margin:4px 0">• ${esc(descE(e))}${e.nota?' — '+esc(e.nota):''} <span class="muted">(${esc(nome(e.user))})</span></p>`).join('')||'<p class="muted" style="font-size:14px">Nenhum escalonamento no período.</p>'}
+    <p style="font-size:14px;margin:8px 0 0">Nota Pública: <b>${esc(n.status)}</b>${n.vers.length?' · versão '+n.vers.length:''}</p></div>
+   <div class="card scroll"><h3>Próximos 10 prazos críticos sem tratamento</h3><table class="t stack"><thead><tr><th>Prazo</th><th>Data</th><th>Ato</th><th>Cliente</th><th>Responsável</th><th>Faixa</th></tr></thead><tbody>${crit.map(x=>`<tr><td class="mono">${esc(x.z['ID prazo'])}</td><td>${fd(x.z['Prazo processual registrado'])}</td><td>${esc(x.z['Ato previsto'])}</td><td>${esc((CL[x.z['ID cliente']]||{})['Razão social'])}</td><td>${esc(nome(x.resp))}</td><td>${esc(x.faixa)}</td></tr>`).join('')}</tbody></table></div>
+   <div class="card"><h3>Registro do período</h3>${L.slice().reverse().map(e=>`<p style="font-size:14px;margin:3px 0"><span class="mono muted">${fdt(new Date(e.ts))}</span> · ${esc(nome(e.user))}: ${esc(descE(e))}</p>`).join('')||'<p class="muted">Sem registros.</p>'}</div>
+  </div>`;
+};
+function relTxt(){return[...document.querySelectorAll('.rt .card')].map(c=>c.innerText.trim()).join('\n\n')}
+
+/* ---------- diálogos ---------- */
+const dlg=$('#dlg');
+const open=(h,f)=>{$('#dlgIn').innerHTML=h;dlg.showModal();f&&f()};
+const close=()=>dlg.close();
+dlg.addEventListener('click',e=>{if(e.target===dlg||e.target.closest('[data-x]'))close()});
+const head=(t,s)=>`<div class="dh"><div><h3 style="font-size:20px">${t}</h3>${s?`<div class="muted" style="font-size:14px;margin-top:4px">${s}</div>`:''}</div><button class="btn" data-x aria-label="Fechar">Fechar</button></div>`;
+const respOpts=(sel)=>[...Object.values(E),DIR].map(e=>`<option value="${esc(e.id)}"${e.id===sel?' selected':''}${e.disp!=='Ativo'?' disabled':''}>${esc(e.nome)} · ${esc(e.funcao)}${e.disp!=='Ativo'?' (férias)':''}</option>`).join('');
+const need=()=>{if(!user){showLogin();return true}return false};
+
+
+function openPrazo(id){
+  const x=prazos().find(p=>p.z['ID prazo']===id);const z=x.z,p=PR[z['ID processo']]||{},cl=CL[z['ID cliente']]||{};
+  const hist=log.filter(e=>e.alvo===id);
+  open(head(esc(z['Ato previsto'])+' · '+esc(id),esc(cl['Razão social'])+' · '+esc(p['Referência interna (não CNJ)'])+' · '+esc(p.Tribunal))+`<div class="db">
+   <dl class="kv"><dt>Prazo processual</dt><dd><b>${fd(z['Prazo processual registrado'])}</b> <span class="muted">(registro, não confirmação oficial)</span></dd><dt>Prazo interno</dt><dd>${fd(z['Prazo interno'])}</dd>
+   <dt>Status no registro</dt><dd>${esc(z.Status)} · ${esc(z['Observação'])}</dd><dt>Processo</dt><dd>${esc(p['Área'])} · ${esc(p.Fase)} · ${esc(p['Situação'])} · ${esc(p['Última movimentação'])}</dd>
+   <dt>Responsável original</dt><dd>${esc(nome(z['ID responsável']))}</dd><dt>Alertas</dt><dd>${x.flags.map(f=>`<span class="flag ${f[1]}">${esc(f[0])}</span>`).join('')||'—'}</dd></dl>
+   <label class="f" for="sit">Situação na contingência</label><select class="fi" id="sit">${SIT_PZ.map(s=>`<option${s===x.sit?' selected':''}>${esc(s)}</option>`).join('')}</select>
+   <p class="hint">Protocolado e Validado exigem advogado ou direção. Protocolado e Indisponibilidade exigem evidência.</p>
+   <label class="f" for="rsp">Responsável</label><select class="fi" id="rsp"><option value="">Sem responsável</option>${respOpts(x.resp)}</select>
+   <label class="f" for="ev">Evidência (nº de protocolo, certidão de indisponibilidade, comunicado do tribunal, print com data e hora)</label><input class="fi" id="ev" value="${esc(x.c.evid||'')}">
+   <label class="f" for="nt">Nota</label><textarea class="fi" id="nt"></textarea><div class="err" id="er"></div>
+   ${hist.length?`<h3 style="font-size:16px;margin:16px 0 6px">Histórico</h3>`+hist.map(e=>`<div style="font-size:14px;padding:4px 0;border-bottom:1px solid var(--line)"><span class="mono muted">${fdt(new Date(e.ts))}</span> · ${esc(nome(e.user))}: ${esc(Object.entries(e.dados).map(([k,v])=>k+' '+v).join(', '))} ${e.nota?'— '+esc(e.nota):''}</div>`).join(''):''}
+  </div><div class="df"><button class="btn" data-x>Cancelar</button><button class="btn p" id="sv">Registrar</button></div>`,()=>{
+   $('#sv').onclick=async()=>{if(need())return;const sit=$('#sit').value,resp=$('#rsp').value,ev=$('#ev').value.trim(),nt=$('#nt').value.trim();
+    if(ONLY_ADV.has(sit)&&!isAdv())return $('#er').textContent='Somente advogado ou direção pode registrar "'+sit+'".';
+    if(NEED_EVID.has(sit)&&!ev)return $('#er').textContent='Informe a evidência para "'+sit+'".';
+    if(sit==='Escalonado à direção'&&!nt)return $('#er').textContent='Explique o motivo do escalonamento na nota.';
+    const d={};if(sit!==x.sit)d.sit=sit;if(resp!==(x.resp||''))d.resp=resp;if(ev!==(x.c.evid||''))d.evid=ev;
+    if(!Object.keys(d).length&&!nt)return $('#er').textContent='Nada mudou.';
+    await commit('prazo',id,d,nt);close();toast('Registrado no livro · '+id);render()}});
+}
+
+function openAgenda(id){
+  const a=tab('Compromissos').find(c=>c['ID compromisso']===id),c=st.ag[id]||{};
+  open(head(esc(a.Tipo)+' · '+esc(id),esc((CL[a['ID cliente']]||{})['Razão social'])+' · '+esc(a['ID processo']))+`<div class="db">
+   <dl class="kv"><dt>Início</dt><dd>${fdt(pd(a['Início']))} às ${esc(a.Fim.slice(11))}</dd><dt>Modalidade</dt><dd>${esc(a.Modalidade)}</dd><dt>Status no registro</dt><dd>${esc(a.Status)}</dd><dt>Responsável original</dt><dd>${esc(nome(a['ID responsável']))}</dd></dl>
+   <label class="f" for="sit">Situação</label><select class="fi" id="sit">${SIT_AG.map(s=>`<option${s===(c.sit||'A confirmar')?' selected':''}>${esc(s)}</option>`).join('')}</select>
+   <label class="f" for="rsp">Responsável</label><select class="fi" id="rsp"><option value="">Sem responsável</option>${respOpts(c.resp||a['ID responsável'])}</select>
+   <label class="f" for="nt">Nota (com quem confirmou, por qual canal)</label><textarea class="fi" id="nt"></textarea><div class="err" id="er"></div>
+  </div><div class="df"><button class="btn" data-x>Cancelar</button><button class="btn p" id="sv">Registrar</button></div>`,()=>{
+   $('#sv').onclick=async()=>{if(need())return;const sit=$('#sit').value,resp=$('#rsp').value,nt=$('#nt').value.trim();
+    if(sit==='Confirmado com o cliente'&&!nt)return $('#er').textContent='Registre com quem e por qual canal a confirmação foi feita.';
+    const d={};if(sit!==(c.sit||'A confirmar'))d.sit=sit;if(resp!==(c.resp||a['ID responsável']||''))d.resp=resp;
+    if(!Object.keys(d).length&&!nt)return $('#er').textContent='Nada mudou.';
+    await commit('agenda',id,d,nt);close();toast('Registrado · '+id);render()}});
+}
+
+function guessFromMail(m){
+  const ref=(m.as+' '+m.res).match(/ATL-\d{4}-\d{6}/),pid=(m.as+' '+m.res).match(/\bP\d{4}\b/);
+  let proc=ref&&PRref[ref[0]]?PRref[ref[0]]['ID processo']:pid&&PR[pid[0]]?pid[0]:'';
+  const dom=m.de.split('@')[1];let cli=Object.values(CL).find(c=>(c['E-mail']||'').endsWith('@'+dom));
+  if(!cli&&proc)cli=CL[PR[proc]['ID cliente']];
+  const para=Object.values(E).find(e=>e.email.startsWith(m.para+'@'));
+  return{proc,cli:cli?cli['ID cliente']:'',resp:para?para.id:(proc?PR[proc]['ID responsável']:'')};
+}
+function openAtNovo(m){
+  const g=m?guessFromMail(m):{proc:'',cli:'',resp:''};const int=m&&m.de.endsWith('@atlas.example');
+  const sens=m&&/restrit|confidenc|segurança|exposição/i.test(m.as+' '+m.res);
+  open(head(m?'Protocolar '+esc(m.id):'Novo atendimento',m?esc(m.de)+' · '+fdt(pd(m.ts)):'Registro manual de solicitação recebida por e-mail ou telefone')+`<div class="db">
+   ${m?`<pre class="msg"><b>${esc(m.as)}</b>\n${esc(m.res)}</pre><p class="hint" style="margin-top:0">Vínculos sugeridos automaticamente pela referência ATL/P no assunto e pelo domínio do remetente. Confira antes de registrar.</p>`:''}
+   <label class="f" for="as">Assunto</label><input class="fi" id="as" value="${esc(m?m.as:'')}">
+   <label class="f" for="tp">Tipo</label><select class="fi" id="tp">${['Solicitação de cliente','Demanda interna','Pedido de posicionamento institucional','Questão de segurança da informação'].map(t=>`<option${(int&&t==='Demanda interna')||(!int&&m&&/reportagem|posicionamento|comunicado|esclarecimentos/i.test(m.as+m.res)&&t==='Pedido de posicionamento institucional')||(sens&&!int&&/segurança|exposição/i.test(m.as+m.res)&&t==='Questão de segurança da informação')?' selected':''}>${t}</option>`).join('')}</select>
+   <label class="f" for="cl">Cliente</label><select class="fi" id="cl"><option value="">Não identificado</option>${Object.values(CL).map(c=>`<option value="${esc(c['ID cliente'])}"${c['ID cliente']===g.cli?' selected':''}>${esc(c['Razão social'])} · ${esc(c.Perfil)}</option>`).join('')}</select>
+   <label class="f" for="pr">Processo (ID P0000 ou referência ATL)</label><input class="fi mono" id="pr" value="${esc(g.proc)}" placeholder="Deixe vazio se não identificado">
+   <label class="f" for="rsp">Responsável</label><select class="fi" id="rsp">${respOpts(g.resp)}</select>
+   <label class="f" for="sg">Classificação</label><select class="fi" id="sg">${['Uso interno','Confidencial','Restrito: não trafegar anexos por e-mail'].map(s=>`<option${sens&&s.startsWith('Restrito')?' selected':''}>${s}</option>`).join('')}</select>
+   <div class="err" id="er"></div></div><div class="df"><button class="btn" data-x>Cancelar</button><button class="btn p" id="sv">Gerar protocolo</button></div>`,()=>{
+   $('#sv').onclick=async()=>{if(need())return;let pr=$('#pr').value.trim().toUpperCase();if(pr&&PRref[pr])pr=PRref[pr]['ID processo'];
+    if(pr&&!PR[pr])return $('#er').textContent='Processo não encontrado na base. Deixe vazio e registre como não identificado.';
+    const cli=$('#cl').value||(pr?PR[pr]['ID cliente']:'');const perfil=(CL[cli]||{}).Perfil;const base=m?pd(m.ts):new Date();
+    const h=$('#tp').value==='Demanda interna'?8:(SLA[perfil]||8);
+    const id='CTG-'+String(st.seqAt+1).padStart(4,'0');
+    const d={assunto:$('#as').value.trim()||'(sem assunto)',tipo:$('#tp').value,cliente:cli,processo:pr,resp:$('#rsp').value,sigilo:$('#sg').value,status:'Aberto',prazo:new Date(+base+h*36e5).toISOString()};if(m)d.msg=m.id;
+    await commit('atendimento.novo',id,d,m?'Origem: '+m.id+' de '+m.de:'Registro manual');close();toast('Protocolo '+id+' gerado');openAt(id)}});
+}
+function resposta(a){
+  const cl=CL[a.cliente]||{};const quem=nome(a.resp);
+  return`Prezado(a) ${cl['Contato corporativo']||'cliente'},\n\nConfirmamos o recebimento da sua mensagem, registrada sob o protocolo ${a.id}${a.processo?' e vinculada ao processo de referência '+((PR[a.processo]||{})['Referência interna (não CNJ)']||a.processo):''}.\n\nNossos sistemas internos de gestão estão temporariamente indisponíveis. O atendimento segue ativo pelo e-mail corporativo, com acompanhamento individual de cada solicitação. ${quem} está responsável por este atendimento e retornará com uma posição até ${fdt(new Date(a.prazo))}.\n\n${/Restrito/.test(a.sigilo)?'Por cautela, pedimos que documentos com informações restritas não sejam enviados por e-mail até que indiquemos o canal adequado.\n\n':''}Atenciosamente,\nGrupo Jurídico Atlas`;
+}
+function openAt(id){
+  const a=st.at[id];const txt=resposta(a);
+  open(head(esc(a.id)+' · '+esc(a.assunto),esc(a.tipo)+' · '+esc(a.sigilo))+`<div class="db">
+   <dl class="kv"><dt>Cliente</dt><dd>${esc((CL[a.cliente]||{})['Razão social']||'Não identificado')}</dd><dt>Processo</dt><dd class="mono">${esc(a.processo||'Não identificado')}</dd><dt>Responder até</dt><dd>${fdt(new Date(a.prazo))}</dd><dt>Registrado por</dt><dd>${esc(nome(a.por))} · ${fdt(new Date(a.em))}</dd></dl>
+   <label class="f" for="stt">Situação</label><select class="fi" id="stt">${SIT_AT.map(s=>`<option${s===a.status?' selected':''}>${s}</option>`).join('')}</select>
+   <label class="f" for="rsp">Responsável</label><select class="fi" id="rsp">${respOpts(a.resp)}</select>
+   <label class="f" for="nt">Nota</label><textarea class="fi" id="nt"></textarea><div class="err" id="er"></div>
+   <h3 style="font-size:16px;margin:16px 0 6px">Primeira resposta sugerida</h3><pre class="msg" id="rs">${esc(txt)}</pre><button class="btn" id="cp">Copiar resposta</button>
+   <p class="hint">Sem promessas de prazo, causa ou retorno do sistema. Revise antes de enviar pelo e-mail corporativo.</p>
+   ${a.hist.length?'<h3 style="font-size:16px;margin:16px 0 6px">Histórico</h3>'+a.hist.map(h=>`<div style="font-size:14px;padding:4px 0;border-bottom:1px solid var(--line)"><span class="mono muted">${fdt(new Date(h.ts))}</span> · ${esc(nome(h.user))}: ${esc([h.status,h.resp&&('resp. '+nome(h.resp))].filter(Boolean).join(', '))}</div>`).join(''):''}
+  </div><div class="df"><button class="btn" data-x>Fechar</button><button class="btn p" id="sv">Registrar</button></div>`,()=>{
+   $('#cp').onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast('Resposta copiada')}catch(e){toast('Selecione o texto e copie manualmente')}};
+   $('#sv').onclick=async()=>{if(need())return;const d={};const s=$('#stt').value,r=$('#rsp').value,nt=$('#nt').value.trim();if(s!==a.status)d.status=s;if(r!==a.resp)d.resp=r;
+    if(s==='Respondido'&&!nt)return $('#er').textContent='Registre como e quando a resposta foi enviada.';
+    if(!Object.keys(d).length&&!nt)return $('#er').textContent='Nada mudou.';
+    await commit('atendimento',a.id,d,nt);close();toast('Registrado · '+a.id);render()}});
+}
+
+/* ---------- exportação ---------- */
+function csv(){const P=Object.fromEntries(tab('Prazos').map(z=>[z['ID prazo'],z]));const L=[['seq','data_hora','autor','acao','alvo','dados','nota','hash']];
+  log.forEach(e=>L.push([e.seq,e.ts,nome(e.user),e.tipo,e.alvo,JSON.stringify(e.dados),e.nota,e.hash]));
+  return L.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(';')).join('\n')}
+function dl(name,txt,type){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;document.body.append(a);a.click();a.remove();toast('Arquivo gerado: '+name)}catch(e){toast('Download bloqueado aqui: use Copiar CSV')}}
+
+/* ---------- roteamento ---------- */
+const view=$('#view');
+{let t=store.get('atlas.theme',null);if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';setTheme(t)}
+$('#bell').onclick=e=>{e.stopPropagation();paintBell();$('#bellP').hidden=!$('#bellP').hidden};document.addEventListener('click',e=>{if(!e.target.closest('#bellP,#bell'))$('#bellP').hidden=true});
+$('#thBtn').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
+const on=(s,ev,f)=>{const el=$(s);if(el)el.addEventListener(ev,f)};
+function render(){
+  const r=(location.hash||'#painel').slice(1);const k=V[r]?r:'painel';
+  const nk=k==='dossie'?'processos':k;
+  document.querySelectorAll('.nv a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+nk));
+  const T=TITLES[k];$('#ttl').textContent=k==='dossie'&&DOS?'Dossiê '+DOS:T[0];$('#crumb').textContent=T[1];document.title=T[0]+' · Atlas Contingência';
+  view.innerHTML=V[k]();
+  const nb=MAILS.filter(m=>!st.mail[m.id]).length;$('#bdCaixa').textContent=nb||'';$('#bdCaixa').hidden=!nb;
+  $('#ftHash').textContent=log.length?'Cadeia de auditoria: '+log.length+' registros · último hash '+log[log.length-1].hash.slice(0,12)+'…':'Cadeia de auditoria: vazia';
+  $('#side').classList.remove('on');$('#scrim').classList.remove('on');
+  on('#tlf','change',e=>{TF.tipo=e.target.value;render()});
+  on('#pq','input',e=>{PF.q=e.target.value;PF.pg=0;clearTimeout(on.u);on.u=setTimeout(()=>{render();const q=$('#pq');q.focus();q.setSelectionRange(q.value.length,q.value.length)},250)});
+  on('#pa','change',e=>{PF.area=e.target.value;PF.pg=0;render()});on('#pt','change',e=>{PF.trib=e.target.value;PF.pg=0;render()});
+  on('#ppv','click',()=>{PF.pg--;render();scrollTo(0,0)});on('#pnx','click',()=>{PF.pg++;render();scrollTo(0,0)});
+  on('#seed','click',()=>{if(!need())seedDemo()});
+  if(k==='comunicacao')bindNota();
+  on('#rth','change',e=>{RT.h=+e.target.value;render()});
+  on('#rtp','click',()=>{try{window.print()}catch(e){}setTimeout(()=>toast('Se a impressão não abrir aqui, use Copiar resumo ou abra pelo GitHub Pages'),400)});
+  on('#rtc','click',async()=>{try{await navigator.clipboard.writeText(relTxt());toast('Resumo copiado')}catch(e){toast('Não foi possível copiar')}});
+  paintBell();
+  on('#q','input',e=>{F.q=e.target.value;F.pg=0;clearTimeout(on.t);on.t=setTimeout(()=>{render();const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length)},250)});
+  [['#ff','faixa'],['#fl','flag'],['#fr','resp'],['#fs','sit']].forEach(([s,k])=>on(s,'change',e=>{F[k]=e.target.value;F.pg=0;render()}));
+  on('#pv','click',()=>{F.pg--;render();scrollTo(0,0)});on('#nx','click',()=>{F.pg++;render();scrollTo(0,0)});
+  on('#novoAt','click',()=>openAtNovo(null));
+  on('#vf','click',async()=>{const b=await verify();toast(b?'Cadeia quebrada no registro #'+b:'Integridade confirmada: '+log.length+' registros')});
+  on('#exJ','click',()=>dl('atlas-contingencia-'+Date.now()+'.json',JSON.stringify({gerado:new Date().toISOString(),base:'Atlas_Base_Operacional 04/12/2026 10h',log,estado:st},null,1),'application/json'));
+  on('#exC','click',()=>dl('atlas-contingencia-log.csv','﻿'+csv(),'text/csv'));
+  on('#cpC','click',async()=>{try{await navigator.clipboard.writeText(csv());toast('CSV copiado')}catch(e){toast('Não foi possível copiar')}});
+  on('#reset','click',()=>open(head('Reiniciar demonstração?','Apaga o livro de registro deste navegador. Exporte antes se quiser guardar.')+`<div class="df"><button class="btn" data-x>Cancelar</button><button class="btn p" id="rk">Apagar e reiniciar</button></div>`,()=>{$('#rk').onclick=()=>{log=[];st=blank();store.set('atlas.log',log);close();render()}}));
+}
+view.addEventListener('click',e=>{const b=e.target.closest('[data-pz],[data-ag],[data-mail],[data-at],[data-rec],[data-proc],[data-redis]');if(!b)return;
+  if(b.dataset.redis){if(!need())openRedis(b.dataset.redis);return}
+  if(b.dataset.proc){DOS=b.dataset.proc;if(location.hash==='#dossie')render();else location.hash='#dossie';scrollTo(0,0);return}
+  if(b.dataset.pz)openPrazo(b.dataset.pz);else if(b.dataset.ag)openAgenda(b.dataset.ag);else if(b.dataset.at)openAt(b.dataset.at);
+  else if(b.dataset.mail){const id=st.mail[b.dataset.mail];id?openAt(id):(need()||openAtNovo(MAILS.find(m=>m.id===b.dataset.mail)))}
+  else if(b.dataset.rec){if(need())return;commit('lancamento',b.dataset.rec,{},'Lançado no sistema oficial após conferência').then(()=>{toast('Marcado como lançado');render()})}});
+$('#whoBtn').onclick=pickUser;
+$('#burger').onclick=()=>{$('#side').classList.add('on');$('#scrim').classList.add('on')};$('#scrim').onclick=()=>{$('#side').classList.remove('on');$('#scrim').classList.remove('on')};
+{const q=$('#gsq'),r=$('#gsr');let tm;
+ q.addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(()=>{const v=q.value.trim().toLowerCase();if(v.length<2||!DB){r.hidden=true;return}
+  const res=[];for(const p of Object.values(PR)){const c=(CL[p['ID cliente']]||{})['Razão social']||'';if((p['ID processo']+' '+p['Referência interna (não CNJ)']+' '+c).toLowerCase().includes(v))res.push(['proc',p['ID processo'],p['ID processo']+' · '+p['Referência interna (não CNJ)'],c+' · '+p['Área']]);if(res.length>=6)break}
+  if(/^z\d/.test(v))tab('Prazos').filter(z=>z['ID prazo'].toLowerCase().startsWith(v)).slice(0,4).forEach(z=>res.push(['pz',z['ID prazo'],z['ID prazo']+' · '+z['Ato previsto'],'Prazo de '+z['ID processo']]));
+  if(/^ctg/.test(v))Object.values(st.at).filter(a=>a.id.toLowerCase().startsWith(v)).forEach(a=>res.push(['at',a.id,a.id,a.assunto]));
+  r.innerHTML=res.map(x=>`<li><button data-k="${x[0]}" data-v="${esc(x[1])}"><b>${esc(x[2])}</b><br><span class="muted">${esc(x[3])}</span></button></li>`).join('')||'<li class="muted" style="padding:8px">Nada encontrado</li>';r.hidden=false},200)});
+ r.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;r.hidden=true;q.value='';const k=b.dataset.k,v=b.dataset.v;
+  if(k==='proc'){DOS=v;location.hash==='#dossie'?render():location.hash='#dossie'}else if(k==='pz')openPrazo(v);else openAt(v)});
+ document.addEventListener('click',e=>{if(!e.target.closest('.gs'))r.hidden=true})}
+const tick=()=>{const n=new Date();const h=Math.max(0,Math.floor((n-new Date(2026,11,4,10))/36e5));$('#clock').textContent='Contingência ativa · '+(h<48?h+'h':Math.floor(h/24)+' dias')};tick();setInterval(tick,6e4);
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+
+/* ---------- carga ---------- */
+fetch('data.json').then(r=>r.json()).then(d=>{
+  DB=d;
+  tab('Equipe').forEach(e=>E[e['ID profissional']]={id:e['ID profissional'],nome:e['Nome do profissional'],funcao:e['Função'],area:e['Área'],email:e['E-mail'].normalize('NFD').replace(/[̀-ͯ]/g,''),disp:e.Disponibilidade});
+  tab('Clientes').forEach(c=>CL[c['ID cliente']]=c);
+  tab('Processos').forEach(p=>{PR[p['ID processo']]=p;PRref[p['Referência interna (não CNJ)']]=p});
+  log=store.get('atlas.log',[]);st=blank();log.forEach(apply);
+  setWho();
+  if(user&&!(user.id==='DIR'||(E[user.id]&&E[user.id].disp==='Ativo')))user=null;
+  setWho();render();if(!user)showLogin();
+}).catch(()=>{view.innerHTML='<div class="card">Não foi possível carregar a base (data.json). Abra pelo endereço publicado, não pelo arquivo local.</div>'});
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
