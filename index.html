@@ -112,13 +112,15 @@ footer{border-top:1px solid var(--line);padding:14px max(2.4vw,14px);font-size:1
 .filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 .filters select,.filters input{min-height:44px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:8px 10px;font-size:16px}
 .filters input{flex:1 1 200px}
+.dr{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:2px 8px}.dr .drl{font-size:13px;color:var(--mut)}.dr input[type=date]{flex:0 0 auto;min-height:40px;border:0;background:transparent;padding:4px;font-size:15px;color:var(--ink)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.chips button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer;font-size:14px;color:var(--ink)}.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .btn{min-height:44px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:9px 14px;cursor:pointer;font-weight:500}
 .btn.p{background:var(--acc);border-color:var(--acc);color:#111}
 .btn:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.item:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .pager{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:14px}
 </style>
 <main id="view"><p class="muted">Carregando a base operacional…</p></main>
-<footer><span>Atlas Contingência v8.0 · protótipo AB2L GenZ Hack 2026 · PHP-Panic</span><span id="ftBase">Base: exportação de 04/12/2026, 10h BRT · 2.400 processos</span><span id="ftHash">Cadeia de auditoria: vazia</span></footer>
+<footer><span>Atlas Contingência v9.0 · protótipo AB2L GenZ Hack 2026 · PHP-Panic</span><span id="ftBase">Base: exportação de 04/12/2026, 10h BRT · 2.400 processos</span><span id="ftHash">Cadeia de auditoria: vazia</span></footer>
 </div></div>
 
 <style>
@@ -202,11 +204,11 @@ const MAILS=[
 
 /* ---------- parâmetros de contingência (propostos pela equipe) ---------- */
 const SLA={'Estratégico':4,'Empresarial':8,'Regular':24};
-const SIT_PZ=['Não triado','Em verificação','Conferido no portal','Aguardando protocolo','Protocolado (evidência)','Validado: prazo mantido','Prorrogado por ato do tribunal','Indisponibilidade documentada','Escalonado à direção'];
+const SIT_PZ=['Não triado','Em verificação','Conferido no portal','Aguardando protocolo','Protocolado (evidência)','Validado: prazo mantido','Prorrogado por ato do tribunal','Sem prazo processual (conferido)','Indisponibilidade documentada','Escalonado à direção'];
 const NEED_EVID=new Set(['Indisponibilidade documentada','Protocolado (evidência)','Conferido no portal']);
 const NEED_PORTAL=new Set(['Protocolado (evidência)','Conferido no portal']);
-const ONLY_ADV=new Set(['Protocolado (evidência)','Validado: prazo mantido','Prorrogado por ato do tribunal']);
-const SIT_AG=['A confirmar','Confirmado com o cliente','Substituto designado','Remarcação solicitada','Escalonado à direção'];
+const ONLY_ADV=new Set(['Protocolado (evidência)','Validado: prazo mantido','Prorrogado por ato do tribunal','Sem prazo processual (conferido)']);
+const SIT_AG=['A confirmar','Confirmado com o cliente','Substituto designado','Remarcado (a confirmar)','Remarcação solicitada','Escalonado à direção'];
 const SIT_AT=['Aberto','Em atendimento','Respondido','Encaminhado à direção'];
 const DIR={id:'DIR',nome:'Direção institucional',funcao:'Direção',area:'—',disp:'Ativo'};
 
@@ -226,6 +228,8 @@ function apply(e){
   else if(e.tipo==='redistribuicao'){st.redis[e.alvo]=x.para}
   else if(e.tipo==='nota'){applyNota(e)}
   else if(e.tipo==='rebalance'){for(const[id,de,para] of x.lista||[])st.pz[id]={...(st.pz[id]||{}),resp:para,em:e.ts,por:e.user}}
+  else if(e.tipo==='substabelecimento'&&x.acao==='assinar'){(st.subs=st.subs||{})[e.alvo]={por:e.user,em:e.ts,cod:x.cod}}
+  else if(e.tipo==='filaprot'){for(const[id,de,para] of x.lista||[])st.pz[id]={...(st.pz[id]||{}),pet:para,em:e.ts,por:e.user}}
   else if(e.tipo==='tribunal'){(st.trib=st.trib||{})[e.alvo]={...x,em:e.ts,por:e.user}}
   else if(e.tipo==='acesso'){(st.acesso=st.acesso||{})[e.alvo]={em:e.ts,por:e.user}}
 }
@@ -233,7 +237,7 @@ async function commit(tipo,alvo,dados,nota){
   const prev=log.length?log[log.length-1].hash:'GENESIS';
   const e={seq:log.length+1,ts:new Date().toISOString(),user:user.id,tipo,alvo,dados,nota:nota||'',prev};
   e.hash=await sha(JSON.stringify([e.seq,e.ts,e.user,e.tipo,e.alvo,e.dados,e.nota,e.prev]));
-  log.push(e);apply(e);
+  log.push(e);apply(e);CF=null;
   if(!store.set('atlas.log',log))toast('Atenção: não foi possível salvar neste navegador');
   return e;
 }
@@ -255,7 +259,7 @@ function prazos(){
     if(z['Prazo interno']&&z['Prazo processual registrado']&&z['Prazo interno']>z['Prazo processual registrado'])flags.push(['Interno após processual','w']);
     const p=PR[z['ID processo']];if(p&&p['Situação']==='Suspenso')flags.push(['Processo suspenso','']);
     const sit=c.sit||'Não triado';
-    const tratado=['Protocolado (evidência)','Validado: prazo mantido','Indisponibilidade documentada','Conferido no portal','Prorrogado por ato do tribunal'].includes(sit);
+    const tratado=['Protocolado (evidência)','Validado: prazo mantido','Indisponibilidade documentada','Conferido no portal','Prorrogado por ato do tribunal','Sem prazo processual (conferido)'].includes(sit);
     const rank={'Vencido no registro':0,'Sem data':1,'Até 3 dias':2,'4 a 7 dias':3,'Mais de 7 dias':4,'Cumprido no registro':5}[faixa]+(tratado?10:0);
     return{z,c,resp,d,faixa,flags,sit,tratado,rank,aberto};
   });
@@ -307,50 +311,66 @@ V.painel=()=>{
 };
 document.addEventListener('click',e=>{const a=e.target.closest('a[data-f],a[data-flag]');if(a){F.faixa=a.dataset.f||'';F.flag=a.dataset.flag||'';F.pg=0}});
 
+var PF={q:'',area:'',trib:'',pg:0};
 const F={faixa:'',flag:'',resp:'',q:'',sit:'',pg:0};
+/* ---------- filtro de período (data inicial e final) ---------- */
+const DR={};
+const dkey=s=>{if(!s)return'';s=String(s);return(/Z$|[+-]\d\d:\d\d$/.test(s)||s.length>16)?iso(new Date(s)):s.slice(0,10)};
+const inDR=(k,s)=>{const r=DR[k];if(!r||(!r.de&&!r.ate))return true;const d=dkey(s);if(!d)return false;return(!r.de||d>=r.de)&&(!r.ate||d<=r.ate)};
+const drOn=k=>!!(DR[k]&&(DR[k].de||DR[k].ate));
+const drHTML=(k,lab)=>`<span class="dr"><span class="drl">${lab}</span><input type="date" data-drk="${k}" data-drf="de" value="${esc((DR[k]||{}).de||'')}" aria-label="${lab}: data inicial"><span class="muted">até</span><input type="date" data-drk="${k}" data-drf="ate" value="${esc((DR[k]||{}).ate||'')}" aria-label="${lab}: data final">${drOn(k)?`<button class="btn" type="button" data-drclr="${k}" style="min-height:40px;padding:6px 10px">Limpar</button>`:''}</span>`;
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.drk){if(t.value&&t.value.slice(0,4)<'2000')return;const k=t.dataset.drk;DR[k]=DR[k]||{};DR[k][t.dataset.drf]=t.value;F.pg=0;PF.pg=0;render()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-drclr]');if(b){DR[b.dataset.drclr]={};render()}});
+
 V.prazos=()=>{
   let L=prazos();
   if(F.faixa)L=L.filter(x=>x.faixa===F.faixa);else L=L.filter(x=>x.aberto);
   if(F.flag)L=L.filter(x=>x.flags.some(f=>f[0]===F.flag));
   if(F.resp)L=L.filter(x=>(x.resp||'')===(F.resp==='—'?'':F.resp));
   if(F.sit)L=L.filter(x=>x.sit===F.sit);
+  if(drOn('prazos'))L=L.filter(x=>inDR('prazos',x.z['Prazo processual registrado']));
   if(F.q){const q=F.q.toLowerCase();L=L.filter(x=>[x.z['ID prazo'],x.z['ID processo'],x.z['Ato previsto'],(CL[x.z['ID cliente']]||{})['Razão social'],(PR[x.z['ID processo']]||{})['Referência interna (não CNJ)']].join(' ').toLowerCase().includes(q))}
   L.sort((a,b)=>a.rank-b.rank||(a.d??-99)-(b.d??-99));
   const per=40,pgs=Math.max(1,Math.ceil(L.length/per));F.pg=Math.min(F.pg,pgs-1);
   const opt=(arr,v)=>arr.map(o=>`<option value="${esc(o[0])}"${o[0]===v?' selected':''}>${esc(o[1])}</option>`).join('');
   const fx=['Vencido no registro','Sem data','Até 3 dias','4 a 7 dias','Mais de 7 dias','Cumprido no registro'];
   const fl=['Sem responsável','Responsável de férias','Data a confirmar','Interno após processual','Processo suspenso'];
+  const allP=prazos().filter(x=>x.aberto);const cntF=f=>allP.filter(x=>x.faixa===f&&!x.tratado).length;
   return`<div class="sec" style="margin-top:0"><span></span><span class="muted">${L.length} itens</span></div>
+  <div class="chips">${[['','Todos os abertos'],['Vencido no registro','Vencidos no registro · '+cntF('Vencido no registro')],['Até 3 dias','Até 3 dias · '+cntF('Até 3 dias')],['4 a 7 dias','4 a 7 dias · '+cntF('4 a 7 dias')],['Sem data','Sem prazo definido · '+cntF('Sem data')]].map(([k,t])=>`<button data-fx="${k}" aria-pressed="${F.faixa===k}">${t}</button>`).join('')}</div>
   <div class="filters">
    <input id="q" type="search" placeholder="Buscar prazo, processo, ATL-…, cliente" value="${esc(F.q)}" aria-label="Buscar">
-   <select id="ff" aria-label="Faixa"><option value="">Todos os abertos</option>${opt(fx.map(f=>[f,f]),F.faixa)}</select>
+   <select id="ff" aria-label="Faixa"><option value="">Todos os abertos</option>${opt(fx.map(f=>[f,f==='Sem data'?'Sem prazo definido (sem data)':f]),F.faixa)}</select>
    <select id="fl" aria-label="Alerta"><option value="">Qualquer alerta</option>${opt(fl.map(f=>[f,f]),F.flag)}</select>
    <select id="fr" aria-label="Responsável"><option value="">Todos os responsáveis</option>${opt([...Object.values(E).map(e=>[e.id,e.nome]),['—','Sem responsável']],F.resp)}</select>
    <select id="fs" aria-label="Situação"><option value="">Qualquer situação</option>${opt(SIT_PZ.map(s=>[s,s]),F.sit)}</select>
-  </div>
+   ${drHTML('prazos','Prazo processual')}
+  </div>${F.faixa==='Sem data'?'<p class="muted" style="margin:-4px 0 10px;font-size:14px">Prazos abertos sem data processual registrada. Confira nos autos: se houver prazo, informe a data na nota e trate; se não houver, registre "Sem prazo processual (conferido)".</p>':''}${drOn('prazos')?'<p class="muted" style="margin:-4px 0 10px;font-size:14px">Com período definido, prazos sem data ficam de fora.</p>':''}
   <div class="list">${L.slice(F.pg*per,F.pg*per+per).map(x=>{const cl=CL[x.z['ID cliente']]||{};return`<button class="item" data-pz="${esc(x.z['ID prazo'])}">
-   <span class="d" style="color:${FX_COL[x.faixa]}">${['venc','hoje','amanha'].includes(lvlOf(x))?'<span class="dot-p"></span>':''}${fd(x.z['Prazo processual registrado'])}</span>
+   <span class="d" style="color:${FX_COL[x.faixa]}">${['venc','hoje','amanha'].includes(lvlOf(x))?'<span class="dot-p"></span>':''}${x.z['Prazo processual registrado']?fd(x.z['Prazo processual registrado']):'<small style="font-size:12px">Sem prazo</small>'}</span>
    <span><span class="t"><b>${esc(x.z['Ato previsto'])}</b> · ${esc(cl['Razão social'])} <span class="muted mono">${esc(x.z['ID prazo'])} · ${esc(x.z['ID processo'])}</span></span><br>
-   <span class="s">${esc(nome(x.resp))} · ${esc(x.faixa)}</span><br>${x.flags.map(f=>`<span class="flag ${f[1]}">${esc(f[0])}</span>`).join('')}</span>
+   <span class="s">${esc(nome(x.resp))} · ${esc(x.faixa==='Sem data'?'Sem prazo definido':x.faixa)}</span><br>${x.flags.map(f=>`<span class="flag ${f[1]}">${esc(f[0])}</span>`).join('')}</span>
    <span class="flag ${x.tratado?'o':x.sit==='Não triado'?'':'a'}">${esc(x.sit)}</span></button>`}).join('')||'<p class="muted">Nenhum prazo com esses filtros.</p>'}</div>
   <div class="pager"><button class="btn" id="pv" ${F.pg?'':'disabled'}>Anterior</button><span class="muted">${F.pg+1} de ${pgs}</span><button class="btn" id="nx" ${F.pg<pgs-1?'':'disabled'}>Próxima</button></div>`;
 };
 
 V.caixa=()=>{
-  const L=[...MAILS].sort((a,b)=>(!!st.mail[a.id])-(!!st.mail[b.id])||b.ts.localeCompare(a.ts));
+  const L=[...MAILS].filter(m=>inDR('caixa',m.ts)).sort((a,b)=>(!!st.mail[a.id])-(!!st.mail[b.id])||b.ts.localeCompare(a.ts));
   return`<div class="sec" style="margin-top:0"><span></span><span class="muted">${MAILS.filter(m=>!st.mail[m.id]).length} sem protocolo</span></div>
   <p class="muted" style="margin-top:0">O e-mail é o único sistema ativo. Cada mensagem recebe um protocolo de contingência, vínculo a cliente e processo e um responsável. Mensagens dos Anexos F e H do case.</p>
+  <div class="filters">${drHTML('caixa','Recebido em')}<span class="muted" style="align-self:center">${L.length} mensagens</span></div>
   <div class="list">${L.map(m=>{const a=st.mail[m.id];const int=m.de.endsWith('@atlas.example');return`<button class="item" data-mail="${esc(m.id)}">
-   <span class="d mono" style="font-weight:500">${esc(m.ts.slice(11))}</span>
+   <span class="d mono" style="font-weight:500">${fd(m.ts)} ${esc(m.ts.slice(11))}</span>
    <span><span class="t"><b>${esc(m.as)}</b></span><br><span class="s">${esc(m.de)} → ${esc(m.para)} ${int?'· interno':''}</span></span>
    <span class="flag ${a?'o':'a'}">${a?esc(a):'Triar'}</span></button>`}).join('')}</div>`;
 };
 
 V.atendimentos=()=>{
-  const L=Object.values(st.at).sort((a,b)=>a.prazo.localeCompare(b.prazo));
+  const L=Object.values(st.at).filter(a=>inDR('atendimentos',a.em)).sort((a,b)=>a.prazo.localeCompare(b.prazo));
   const now=new Date();
   return`<div class="sec" style="margin-top:0"><span></span><button class="btn p" id="novoAt">Novo atendimento</button></div>
   <p class="muted" style="margin-top:0">Prazo de primeira resposta proposto por perfil do cliente: Estratégico ${SLA['Estratégico']}h, Empresarial ${SLA['Empresarial']}h, Regular ${SLA['Regular']}h.</p>
+  <div class="filters">${drHTML('atendimentos','Aberto em')}<span class="muted" style="align-self:center">${L.length} atendimentos</span></div>
   <div class="list">${L.map(a=>{const late=a.status!=='Respondido'&&new Date(a.prazo)<now;return`<button class="item" data-at="${esc(a.id)}">
    <span class="d mono" style="color:${late?'var(--crit)':'inherit'}">${esc(a.id)}</span>
    <span><span class="t"><b>${esc(a.assunto)}</b></span><br><span class="s">${esc((CL[a.cliente]||{})['Razão social']||'Cliente não identificado')} · ${esc(a.processo||'processo não identificado')} · ${esc(nome(a.resp))} · responder até ${fdt(new Date(a.prazo))}</span><br>
@@ -358,10 +378,10 @@ V.atendimentos=()=>{
    <span class="flag ${a.status==='Respondido'?'o':'a'}">${esc(a.status)}</span></button>`}).join('')||'<div class="card muted">Nenhum atendimento ainda. Comece pela caixa de entrada.</div>'}</div>`;
 };
 
-V.auditoria=()=>`<div class="sec" style="margin-top:0"><span></span><button class="btn" id="vf">Verificar integridade</button></div>
+V.auditoria=()=>`<div class="sec" style="margin-top:0">${drHTML('auditoria','Data')}<button class="btn" id="vf">Verificar integridade</button></div>
   <p class="muted" style="margin-top:0">Cada ação registra autor, data e hora, alvo e dados. Os registros são encadeados por hash SHA-256: qualquer alteração posterior quebra a cadeia. Nada é apagado.</p>
   <div class="card scroll"><table class="t stack"><thead><tr><th>#</th><th>Data e hora</th><th>Autor</th><th>Ação</th><th>Alvo</th><th>Dados</th><th>Hash</th></tr></thead><tbody>
-  ${[...log].reverse().slice(0,300).map(e=>`<tr><td>${e.seq}</td><td class="mono">${fdt(new Date(e.ts))}</td><td>${esc(nome(e.user))}</td><td>${esc(e.tipo)}</td><td class="mono">${esc(e.alvo)}</td><td>${esc(Object.entries(e.dados||{}).filter(([k])=>!['texto','lista'].includes(k)).map(([k,v])=>k+': '+v).join(' · '))}${e.nota?'<br><span class="muted">'+esc(e.nota)+'</span>':''}</td><td class="mono muted">${esc(e.hash.slice(0,10))}…</td></tr>`).join('')||'<tr><td colspan="7" class="muted">Sem registros.</td></tr>'}
+  ${[...log].reverse().filter(e=>inDR('auditoria',e.ts)).slice(0,300).map(e=>`<tr><td>${e.seq}</td><td class="mono">${fdt(new Date(e.ts))}</td><td>${esc(nome(e.user))}</td><td>${esc(e.tipo)}</td><td class="mono">${esc(e.alvo)}</td><td>${esc(Object.entries(e.dados||{}).filter(([k])=>!['texto','lista'].includes(k)).map(([k,v])=>k+': '+v).join(' · '))}${e.nota?'<br><span class="muted">'+esc(e.nota)+'</span>':''}</td><td class="mono muted">${esc(e.hash.slice(0,10))}…</td></tr>`).join('')||'<tr><td colspan="7" class="muted">Sem registros.</td></tr>'}
   </tbody></table></div>`;
 
 V.retomada=()=>{
@@ -389,7 +409,7 @@ let DOS=null;
 const TITLES={painel:['Painel de acompanhamento','Operação'],prazos:['Fila de prazos','Operação'],protocolo:['Protocolo e portais','Operação'],caixa:['Caixa de entrada','Operação'],atendimentos:['Atendimentos','Operação'],agenda:['Agenda','Operação'],timeline:['Timeline da contingência','Acompanhamento'],processos:['Processos','Acompanhamento'],dossie:['Dossiê do processo','Acompanhamento › Processos'],equipe:['Equipe e comitê de crise','Acompanhamento'],auditoria:['Registro de auditoria','Governança'],comunicacao:['Comunicação institucional','Governança'],emails:['E-mails ao cliente (simulação)','Governança'],relatorio:['Relatório de turno','Governança'],cliente:['Relatório gerencial do cliente','Acompanhamento'],retomada:['Retomada e reconciliação','Governança']};
 const ini=n=>String(n||'?').split(' ').filter(Boolean).map(w=>w[0]).slice(0,2).join('').toUpperCase();
 function setWho(){$('#whoName').textContent=user?user.nome:'Selecionar operador';$('#av').textContent=user?ini(user.nome):'?'}
-const TL_ICON={prazo:['Prazo','var(--acc)'],agenda:['Agenda','#3b82c4'],'atendimento.novo':['Protocolo','var(--ok)'],atendimento:['Atendimento','var(--ok)'],lancamento:['Retomada','#7d4fd6'],redistribuicao:['Redistribuição','var(--warn)'],nota:['Comunicação','#d6336c'],acesso:['Credencial','#7d4fd6'],rebalance:['Redistribuição','var(--warn)'],tribunal:['Tribunal','#3b82c4']};
+const TL_ICON={prazo:['Prazo','var(--acc)'],agenda:['Agenda','#3b82c4'],'atendimento.novo':['Protocolo','var(--ok)'],atendimento:['Atendimento','var(--ok)'],lancamento:['Retomada','#7d4fd6'],redistribuicao:['Redistribuição','var(--warn)'],nota:['Comunicação','#d6336c'],acesso:['Credencial','#7d4fd6'],rebalance:['Redistribuição','var(--warn)'],tribunal:['Tribunal','#3b82c4'],substabelecimento:['Substabelecimento','#7d4fd6'],filaprot:['Fila de protocolo','var(--acc)']};
 function procOf(e){
   if(e.tipo==='prazo'){const z=tab('Prazos').find(z=>z['ID prazo']===e.alvo);return z&&z['ID processo']}
   if(e.tipo==='agenda'){const a=tab('Compromissos').find(a=>a['ID compromisso']===e.alvo);return a&&a['ID processo']}
@@ -398,11 +418,13 @@ function procOf(e){
 }
 function descE(e){
   const d=e.dados||{};
-  if(e.tipo==='prazo')return`Prazo ${e.alvo}: `+[d.sit&&'situação “'+d.sit+'”',d.pet&&d.sit==='Aguardando protocolo'&&'enviado a '+nome(d.pet),d.via&&'via '+d.via,d.resp!==undefined&&'responsável '+nome(d.resp),d.evid&&'evidência registrada'].filter(Boolean).join(', ')||'nota adicionada';
+  if(e.tipo==='prazo')return`Prazo ${e.alvo}: `+[d.sit&&'situação “'+d.sit+'”',d.pet&&d.sit==='Aguardando protocolo'&&'enviado a '+nome(d.pet),d.via&&'via '+d.via,d.novo!==undefined&&d.novo&&'realocado para '+fdt(pd(d.novo)),d.resp!==undefined&&'responsável '+nome(d.resp),d.evid&&'evidência registrada'].filter(Boolean).join(', ')||'nota adicionada';
   if(e.tipo==='agenda')return`Compromisso ${e.alvo}: `+([d.sit&&'“'+d.sit+'”',d.resp!==undefined&&'responsável '+nome(d.resp)].filter(Boolean).join(', ')||'nota adicionada');
   if(e.tipo==='atendimento.novo')return`Protocolo ${e.alvo} aberto: ${d.assunto}`;
   if(e.tipo==='atendimento')return`Atendimento ${e.alvo}: `+([d.status&&'“'+d.status+'”',d.resp&&'responsável '+nome(d.resp)].filter(Boolean).join(', ')||'nota adicionada');
   if(e.tipo==='lancamento')return`${e.alvo} lançado no sistema oficial`;
+  if(e.tipo==='substabelecimento')return`Substabelecimento ${e.alvo} assinado: ${nome(d.de)} → ${nome(d.para)} (${d.processos} processos)`;
+  if(e.tipo==='filaprot')return`Fila de protocolo dividida: ${d.movidos} pedidos`;
   if(e.tipo==='tribunal')return`${e.alvo}: ${d.modo}${d.ato?' ('+d.ato+')':''}`;
   if(e.tipo==='rebalance')return`Redistribuição inteligente: ${d.movidos} prazos (${d.modo})`;
   if(e.tipo==='acesso')return`Acesso ao portal recuperado: ${nome(e.alvo)}`;
@@ -412,31 +434,33 @@ function descE(e){
 }
 const TF={tipo:''};
 V.timeline=()=>{
-  let L=[...log].reverse();if(TF.tipo)L=L.filter(e=>e.tipo.startsWith(TF.tipo));
+  let L=[...log].reverse().filter(e=>inDR('timeline',e.ts));if(TF.tipo)L=L.filter(e=>e.tipo.startsWith(TF.tipo));
   let last='';
   return`<style>.tl{position:relative;padding-left:28px}.tl:before{content:"";position:absolute;left:9px;top:6px;bottom:6px;width:2px;background:var(--line)}
   .tl .ev{position:relative;margin:0 0 12px}.tl .dot{position:absolute;left:-25px;top:16px;width:14px;height:14px;border-radius:50%;border:3px solid var(--card)}
   .tl .day{margin:18px 0 8px -28px;font-weight:600;font-size:15px}.tl .ev .card{padding:12px 14px}</style>
   <div class="sec" style="margin-top:0"><p class="muted" style="margin:0">Tudo o que a equipe fez durante a contingência, em ordem, com autor e vínculo ao processo.</p>
-  <select class="fi" id="tlf" style="max-width:240px"><option value="">Todos os eventos</option>${[['prazo','Prazos'],['agenda','Agenda'],['atendimento','Atendimentos'],['redistribuicao','Redistribuições'],['lancamento','Retomada']].map(([v,t])=>`<option value="${v}"${TF.tipo===v?' selected':''}>${t}</option>`).join('')}</select></div>
+  <div class="filters" style="margin:0">${drHTML('timeline','Data')}<select class="fi" id="tlf" style="max-width:240px"><option value="">Todos os eventos</option>${[['prazo','Prazos'],['agenda','Agenda'],['atendimento','Atendimentos'],['redistribuicao','Redistribuições'],['nota','Comunicação'],['tribunal','Tribunais'],['acesso','Credenciais'],['rebalance','Redistribuição inteligente'],['substabelecimento','Substabelecimentos'],['lancamento','Retomada']].map(([v,t])=>`<option value="${v}"${TF.tipo===v?' selected':''}>${t}</option>`).join('')}</select></div></div>
+  <p class="muted" style="font-size:13px;margin:0 0 10px">Mostrando ${L.length} de ${log.length} eventos${drOn('timeline')||TF.tipo?' (filtro ativo)':''}.</p>
   <div class="tl">${L.map(e=>{const dt=new Date(e.ts),day=fd(iso(dt));const h=day!==last?`<div class="day">${day===fd(iso(today()))?'Hoje, '+day:day}</div>`:'';last=day;const ic=TL_ICON[e.tipo]||['Evento','var(--mut)'];const pr=procOf(e);
    const link=e.tipo==='prazo'?`data-pz="${esc(e.alvo)}"`:e.tipo==='agenda'?`data-ag="${esc(e.alvo)}"`:e.tipo.startsWith('atendimento')?`data-at="${esc(e.alvo)}"`:'';
    return h+`<div class="ev"><span class="dot" style="background:${ic[1]}"></span><div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="mono muted">${p2(dt.getHours())}:${p2(dt.getMinutes())}</span><span class="flag" style="border-color:${ic[1]};color:${ic[1]}">${ic[0]}</span><b style="font-size:15px">${esc(descE(e))}</b></div>
    <div class="muted" style="font-size:14px;margin-top:4px"><span class="av" style="display:inline-grid;width:22px;height:22px;font-size:10px;vertical-align:middle">${esc(ini(nome(e.user)))}</span> ${esc(nome(e.user))}${e.nota?' · '+esc(e.nota):''}</div>
    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">${link?`<button class="btn" style="min-height:36px;padding:5px 12px" ${link}>Abrir</button>`:''}${pr?`<button class="btn" style="min-height:36px;padding:5px 12px" data-proc="${esc(pr)}">Dossiê ${esc(pr)}</button>`:''}</div></div></div>`}).join('')||'<div class="card muted" style="margin-left:-28px">Nenhum evento ainda. Registre uma ação ou carregue o cenário de demonstração no Painel.</div>'}</div>`;
 };
-const PF={q:'',area:'',trib:'',pg:0};
+
 V.processos=()=>{
   const PZ=prazos().filter(x=>x.aberto);const by={};PZ.forEach(x=>{const k=x.z['ID processo'];(by[k]=by[k]||[]).push(x)});
   let L=tab('Processos');
   if(PF.area)L=L.filter(p=>p['Área']===PF.area);if(PF.trib)L=L.filter(p=>p.Tribunal===PF.trib);
+  if(drOn('processos'))L=L.filter(p=>inDR('processos',p['Última atualização']));
   if(PF.q){const q=PF.q.toLowerCase();L=L.filter(p=>[p['ID processo'],p['Referência interna (não CNJ)'],(CL[p['ID cliente']]||{})['Razão social']].join(' ').toLowerCase().includes(q))}
   const score=p=>{const a=by[p['ID processo']]||[];return a.length?Math.min(...a.map(x=>x.tratado?99:x.rank)):98};
   L.sort((a,b)=>score(a)-score(b));
   const per=40,pgs=Math.max(1,Math.ceil(L.length/per));PF.pg=Math.min(PF.pg,pgs-1);
   return`<div class="filters"><input id="pq" type="search" placeholder="Buscar por P0000, ATL-… ou cliente" value="${esc(PF.q)}" aria-label="Buscar processo">
   <select id="pa" aria-label="Área"><option value="">Todas as áreas</option>${['Empresarial','Tributário','Cível','Consumidor','Trabalhista'].map(a=>`<option${PF.area===a?' selected':''}>${a}</option>`).join('')}</select>
-  <select id="pt" aria-label="Tribunal"><option value="">Todos os tribunais</option>${['TRF-1','TJBA','TRT-5'].map(a=>`<option${PF.trib===a?' selected':''}>${a}</option>`).join('')}</select></div>
+  <select id="pt" aria-label="Tribunal"><option value="">Todos os tribunais</option>${['TRF-1','TJBA','TRT-5'].map(a=>`<option${PF.trib===a?' selected':''}>${a}</option>`).join('')}</select>${drHTML('processos','Última atualização')}</div>
   <p class="muted" style="margin:0 0 10px">${L.length} processos, ordenados pelo prazo aberto mais crítico.</p>
   <div class="card scroll" style="padding:6px 12px"><table class="t stack"><thead><tr><th>Processo</th><th>Cliente</th><th>Área · tribunal</th><th>Fase · situação</th><th>Responsável</th><th>Prazos abertos</th><th></th></tr></thead><tbody>
   ${L.slice(PF.pg*per,PF.pg*per+per).map(p=>{const a=(by[p['ID processo']]||[]).sort((x,y)=>x.rank-y.rank);const f=a[0];return`<tr><td><b class="mono">${esc(p['ID processo'])}</b><br><span class="muted mono">${esc(p['Referência interna (não CNJ)'])}</span></td><td>${esc((CL[p['ID cliente']]||{})['Razão social'])}</td><td>${esc(p['Área'])} · ${esc(p.Tribunal)}</td><td>${esc(p.Fase)} · ${esc(p['Situação'])}</td><td>${esc(nome(eff(p['ID responsável'])))}</td>
@@ -484,8 +508,8 @@ V.equipe=()=>{
    <p style="font-size:14px;margin:10px 0">${esc(papel(e))}</p>${e.funcao==='Advogado'&&e.disp==='Ativo'?(hasPortal(e.id)?'<p class="flag o" style="margin:0 0 10px">Portal: acesso recuperado</p>':`<p class="flag c" style="margin:0 0 10px">Portal: credencial redefinida, sem acesso</p>${user&&user.id==='DIR'?`<button class="btn" style="width:100%;margin-bottom:10px" data-acesso="${esc(e.id)}">Registrar acesso recuperado</button>`:''}`):''}
    ${red?`<p class="flag w">Carteira redistribuída para ${esc(nome(red))}</p>`:`<div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center">${[[pz.length,'prazos'],[urg,'urgentes'],[ag,'agenda 7d'],[at,'atend.']].map(([n,l],i)=>`<div style="background:var(--bg);border-radius:8px;padding:8px 4px"><b style="font-size:20px;${i===1&&n?'color:var(--crit)':''}">${n}</b><div class="muted" style="font-size:12px">${l}</div></div>`).join('')}</div>`}
    ${e.disp!=='Ativo'&&!red?`<button class="btn p" style="margin-top:12px;width:100%" data-redis="${esc(id)}">Redistribuir carteira</button>`:''}</div>`};
-  return`<div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2 style="font-size:18px">Comitê de crise</h2><button class="btn p" id="rbBtn">Redistribuição inteligente</button></div><p style="margin:6px 0 0;font-size:15px"><b>Direção institucional</b> coordena e decide escalonamentos · <b>advogados</b> respondem pela validação técnica de prazos e pela comunicação com clientes da carteira · <b>assistentes</b> fazem triagem da caixa de entrada e registro · <b>peticionantes</b> (${esc(portalUsers().map(e=>e.nome).join(' e '))}, únicos com acesso próprio aos portais) protocolam e conferem nos autos, sem compartilhar credenciais. Quem valida o quê está travado no sistema.</p></div>
-  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))">${Object.values(E).map(card).join('')}</div>`;
+  return redisBanner()+`<div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2 style="font-size:18px">Comitê de crise</h2><button class="btn p" id="rbBtn">Redistribuição inteligente</button></div><p style="margin:6px 0 0;font-size:15px"><b>Direção institucional</b> coordena e decide escalonamentos · <b>advogados</b> respondem pela validação técnica de prazos e pela comunicação com clientes da carteira · <b>assistentes</b> fazem triagem da caixa de entrada e registro · <b>peticionantes</b> (${esc(portalUsers().map(e=>e.nome).join(' e '))}, únicos com acesso próprio aos portais) protocolam e conferem nos autos, sem compartilhar credenciais. Quem valida o quê está travado no sistema.</p></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))">${Object.values(E).map(card).join('')}</div>${subsHTML()}`;
 };
 function openRedis(id){
   const e=E[id];const area=Object.values(E).filter(x=>x.area===e.area&&x.disp==='Ativo'&&x.funcao==='Advogado');
@@ -528,13 +552,6 @@ const TP_COL={'Audiência':'var(--acc)','Reunião com cliente':'#3b82c4','Dilig�
 const DOW=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'],MES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
 const wk0=d=>addD(d,-d.getDay());
-function agItems(){
-  return tab('Compromissos').map(a=>{const c=st.ag[a['ID compromisso']]||{};const resp=c.resp||eff(a['ID responsável']);const sit=c.sit||a.Status;
-    return{a,id:a['ID compromisso'],ini:pd(a['Início']),fim:pd(a.Fim),resp,sit,ok:/Confirmado|Substituto/.test(sit),alerta:!resp||ferias(resp)}})
-   .filter(x=>(AGS.quem==='todos'||(AGS.quem==='meus'?(user&&user.id!=='DIR'?x.resp===user.id:true):AGS.quem==='alerta'?(x.alerta||!x.ok):x.resp===AGS.quem))&&(!AGS.tipo||x.a.Tipo===AGS.tipo))
-   .sort((p,q)=>p.ini-q.ini);
-}
-const chip=(x,full)=>`<button class="ev2${x.ok?' ok':''}${x.alerta?' al':''}" style="--c:${TP_COL[x.a.Tipo]||'var(--mut)'}" data-ag="${esc(x.id)}" title="${esc(x.a.Tipo+' · '+((CL[x.a['ID cliente']]||{})['Razão social']||'')+' · '+nome(x.resp))}"><span class="mono">${p2(x.ini.getHours())}:${p2(x.ini.getMinutes())}</span> ${esc(full?x.a.Tipo+' · '+((CL[x.a['ID cliente']]||{})['Razão social']||''):x.a.Tipo.replace('Reunião com cliente','Reunião'))}${full?`<small>${esc(nome(x.resp))} · ${esc(x.a.Modalidade)} · ${esc(x.sit)}</small>`:''}</button>`;
 V.agenda=()=>{
   if(!AGS.date){const t=today(),first=pd('2026-12-05');AGS.date=t<first?first:t}
   const L=agItems(),D=AGS.date,t0=today();const same=(a,b)=>a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();
@@ -563,7 +580,7 @@ V.agenda=()=>{
   .g7 .cell{min-height:112px;border-top:1px solid var(--line);border-left:1px solid var(--line);padding:4px;display:flex;flex-direction:column;gap:3px}.g7 .cell:nth-child(7n+1){border-left:0}
   .cell.out{opacity:.45}.cell .dn{align-self:flex-start;border:0;background:none;font-weight:600;cursor:pointer;width:28px;height:28px;border-radius:50%}.cell.td .dn,.wd.td b{background:var(--acc);color:#111;border-radius:50%}
   .ev2{display:block;width:100%;text-align:left;border:0;border-left:3px solid var(--c);background:color-mix(in srgb,var(--c) 14%,transparent);border-radius:5px;padding:3px 6px;font-size:12px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
-  .ev2.al{box-shadow:inset 0 0 0 1px var(--crit)}.ev2.ok{opacity:.65}.ev2 small{display:block;color:var(--mut);font-size:12px;white-space:normal}
+  .ev2.al{box-shadow:inset 0 0 0 1px var(--crit)}.ev2.cf{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--crit) 22%,transparent) 0 6px,color-mix(in srgb,var(--crit) 8%,transparent) 6px 12px);border-left-color:var(--crit);animation:shake 2.4s ease-in-out infinite;opacity:1}.cfi{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;background:var(--crit);color:#fff;font-size:10px;margin-right:4px}@keyframes shake{0%,86%,100%{transform:none}88%{transform:translateX(-2px)}90%{transform:translateX(2px)}92%{transform:translateX(-2px)}94%{transform:translateX(1px)}}.ev2.ok{opacity:.65}.ev2 small{display:block;color:var(--mut);font-size:12px;white-space:normal}
   .more{border:0;background:none;color:var(--mut);font-size:12px;text-align:left;cursor:pointer;padding:2px 6px}
   .wg{display:grid;gap:0;min-width:880px}.wd{border:0;background:none;padding:8px 4px;cursor:pointer;border-bottom:1px solid var(--line);font-size:13px;color:var(--mut)}.wd b{display:inline-grid;place-items:center;width:28px;height:28px;font-size:15px;color:var(--ink)}.wd small{display:block;font-size:12px}
   .hr{font-size:12px;color:var(--mut);padding:8px 6px;border-top:1px solid var(--line)}.slot{border-top:1px solid var(--line);border-left:1px solid var(--line);padding:4px;display:flex;flex-direction:column;gap:3px;min-height:60px}
@@ -574,9 +591,10 @@ V.agenda=()=>{
   <div class="calbar"><h2>${esc(title)}</h2>
    <div class="seg2" role="group" aria-label="Visualização">${[['mes','Mês'],['semana','Semana'],['dia','Dia']].map(([k,t])=>`<button data-mode="${k}" aria-pressed="${AGS.mode===k}">${t}</button>`).join('')}</div>
    <div class="seg2"><button data-nav="-1" aria-label="Anterior">‹</button><button data-nav="0">Hoje</button><button data-nav="1" aria-label="Próximo">›</button></div>
-   <select class="fi" id="agq" style="width:auto;min-height:40px" aria-label="De quem"><option value="meus"${AGS.quem==='meus'?' selected':''}>${meus?'Minha agenda':'Todos (direção)'}</option><option value="todos"${AGS.quem==='todos'?' selected':''}>Todo o escritório</option><option value="alerta"${AGS.quem==='alerta'?' selected':''}>Pendentes ou sem cobertura</option>${Object.values(E).map(e=>`<option value="${e.id}"${AGS.quem===e.id?' selected':''}>${esc(e.nome)}</option>`).join('')}</select>
+   <select class="fi" id="agq" style="width:auto;min-height:40px" aria-label="De quem"><option value="meus"${AGS.quem==='meus'?' selected':''}>${meus?'Minha agenda':'Todos (direção)'}</option><option value="todos"${AGS.quem==='todos'?' selected':''}>Todo o escritório</option><option value="alerta"${AGS.quem==='alerta'?' selected':''}>Pendentes ou sem cobertura</option><option value="conflito"${AGS.quem==='conflito'?' selected':''}>Conflitos de horário</option>${Object.values(E).map(e=>`<option value="${e.id}"${AGS.quem===e.id?' selected':''}>${esc(e.nome)}</option>`).join('')}</select>
+   <span class="dr"><span class="drl">Ir para</span><input type="date" id="agd" value="${iso(D)}" aria-label="Ir para a data"></span>
    <select class="fi" id="agt" style="width:auto;min-height:40px" aria-label="Tipo"><option value="">Todos os tipos</option>${Object.keys(TP_COL).map(t=>`<option${AGS.tipo===t?' selected':''}>${t}</option>`).join('')}</select>
-  </div>${body}
+  </div>${(()=>{const cf=conflicts();const mine=Object.keys(cf).filter(id=>{const a=tab('Compromissos').find(x=>x['ID compromisso']===id);const r=agEff(a).resp;return AGS.quem==='todos'||AGS.quem==='conflito'||AGS.quem==='alerta'||(AGS.quem==='meus'?(!user||user.id==='DIR'||r===user.id):r===AGS.quem)}).length;return mine?`<div class="rd hoje" style="cursor:default;margin-bottom:12px"><span class="rdh"><i class="pulse"></i><b>${mine} compromissos em conflito de horário</b><button class="btn" data-agconf style="margin-left:auto;min-height:34px;padding:4px 12px">Ver conflitos</button></span><span class="rds" style="color:var(--ink)">A mesma pessoa não pode estar em dois lugares ao mesmo tempo. Abra cada um para designar substituto livre ou realocar para um horário oportuno.</span></div>`:''})()}${body}
   <div class="lg">${Object.entries(TP_COL).map(([k,c])=>`<span><i style="background:${c}"></i>${k}</span>`).join('')}<span><i style="box-shadow:inset 0 0 0 2px var(--crit)"></i>sem responsável ou de férias</span><span><i style="background:var(--mut);opacity:.5"></i>confirmado (esmaecido)</span></div>
   <p class="muted" style="font-size:13px">${L.length} compromissos no filtro. A agenda do sistema está inacessível: confirmar com cliente ou tribunal e designar substituto quando necessário. Clique num compromisso para registrar.</p>`;
 };
@@ -585,7 +603,8 @@ document.addEventListener('click',e=>{
   const n=e.target.closest('[data-nav]');if(n){const k=+n.dataset.nav,D=AGS.date;AGS.date=k===0?today():AGS.mode==='mes'?new Date(D.getFullYear(),D.getMonth()+k,1):addD(D,k*(AGS.mode==='semana'?7:1));render();return}
   const d=e.target.closest('[data-day]');if(d){AGS.date=pd(d.dataset.day);AGS.mode='dia';render()}
 });
-document.addEventListener('change',e=>{if(e.target.id==='agq'){AGS.quem=e.target.value;render()}else if(e.target.id==='agt'){AGS.tipo=e.target.value;render()}});
+document.addEventListener('click',e=>{if(e.target.closest('[data-agconf]')){AGS.quem='conflito';AGS.mode='dia';const cf=Object.keys(conflicts()).map(id=>agEff(tab('Compromissos').find(x=>x['ID compromisso']===id)).ini).filter(d=>d>=today()).sort((a,b)=>a-b);if(cf[0])AGS.date=new Date(cf[0].getFullYear(),cf[0].getMonth(),cf[0].getDate());render()}});
+document.addEventListener('change',e=>{if(e.target.id==='agd'&&e.target.value){AGS.date=pd(e.target.value);render();return}if(e.target.id==='agq'){AGS.quem=e.target.value;render()}else if(e.target.id==='agt'){AGS.tipo=e.target.value;render()}});
 
 /* ---------- login de demonstração e tema ---------- */
 const DEMO_PASS_HASH='55bdd6bb9b1839c8f8e7c3459e61f5537d0691c6b4c8fa827d594708f4d63db2';
@@ -718,12 +737,14 @@ function notifs(){
   const t0=today(),t1=addD(t0,2);const ag=(tab('Compromissos').filter(a=>{const d=pd(a['Início']);const c=st.ag[a['ID compromisso']]||{};return d>=t0&&d<t1&&mine(c.resp||eff(a['ID responsável']))&&!/Confirmado|Substituto/.test(c.sit||a.Status)})).length;
   if(hasPortal(me)){const q=prazos().filter(x=>x.sit==='Aguardando protocolo'&&x.c.pet===me).length;if(q)out.unshift(['a',`${q} pedido${q>1?'s':''} de protocolo na sua fila`,'#protocolo'])}
   if(dir){const sem=advAtivos().length-portalUsers().length;if(sem)out.push(['w',`${sem} advogados ainda sem acesso aos portais`,'#equipe'])}
+  {const r=redisAlert();if(r.novos.length&&(dir||isAdv()))out.unshift(['a','Acesso restabelecido ('+r.novos.map(nome).join(', ')+'): recalcular redistribuição','#equipe'])}
+  {const cf=conflicts();const n=Object.keys(cf).filter(id=>{const a=tab('Compromissos').find(x=>x['ID compromisso']===id);const e=agEff(a);return e.ini>=today()&&(dir||e.resp===me)}).length;if(n)out.push(['c',`${n} compromisso${n>1?'s':''} ${dir?'':'seu'+(n>1?'s':'')+' '}em conflito de horário`,'#agenda'])}
   if(ag)out.push(['w',`${ag} compromisso${ag>1?'s':''} até amanhã sem confirmação`,'#agenda']);
   return out;
 }
 function paintBell(){const n=notifs();const b=$('#bellN');b.textContent=n.length;b.hidden=!n.length;
   $('#bellP').innerHTML=`<div style="padding:10px 12px;font-weight:600;border-bottom:1px solid var(--line)">Notificações${user?' de '+esc(user.nome.split(' ')[0]):''}</div>`+(n.map((x,i)=>`<button data-nt="${i}"><i class="nd ${x[0]}"></i>${esc(x[1])}</button>`).join('')||'<p class="muted" style="padding:12px;margin:0;font-size:14px">Tudo em dia.</p>');
-  $('#bellP').onclick=e=>{const b=e.target.closest('[data-nt]');if(!b)return;const x=n[+b.dataset.nt];if(x[3]){Object.assign(F,{faixa:'',flag:'',resp:'',sit:'',pg:0},x[3]);if(user.id!=='DIR'&&x[2]==='#prazos')F.resp=user.id}$('#bellP').hidden=true;location.hash===x[2]?render():location.hash=x[2]}}
+  $('#bellP').onclick=e=>{const b=e.target.closest('[data-nt]');if(!b)return;const x=n[+b.dataset.nt];if(x[3]){Object.assign(F,{faixa:'',flag:'',resp:'',sit:'',pg:0},x[3]);if(user.id!=='DIR'&&x[2]==='#prazos')F.resp=user.id}if(x[2]==='#agenda'&&/conflito/.test(x[1])){AGS.quem='conflito'}$('#bellP').hidden=true;location.hash===x[2]?render():location.hash=x[2]}}
 
 /* ---------- relatório de turno ---------- */
 const RT={h:8};
@@ -763,7 +784,7 @@ V.protocolo=()=>{
   const conf=P.filter(x=>x.aberto&&!x.tratado&&x.sit!=='Aguardando protocolo'&&(x.faixa==='Vencido no registro'||x.faixa==='Sem data'||x.faixa==='Até 3 dias')).sort((a,b)=>a.rank-b.rank||(a.d??-9)-(b.d??-9));
   const pu=portalUsers(),aa=advAtivos();
   if(!PF2.pet&&user&&hasPortal(user.id))PF2.pet=user.id;
-  const F2=PF2.pet?fila.filter(x=>x.c.pet===PF2.pet):fila;F2.sort((a,b)=>(a.d??-9)-(b.d??-9));
+  const F2=(PF2.pet?fila.filter(x=>x.c.pet===PF2.pet):fila).filter(x=>inDR('protocolo',x.z['Prazo processual registrado']));F2.sort((a,b)=>(a.d??-9)-(b.d??-9));
   const card=x=>{const cl=CL[x.z['ID cliente']]||{};return`<button class="item" data-pz="${esc(x.z['ID prazo'])}"><span class="d" style="color:${FX_COL[x.faixa]}">${fd(x.z['Prazo processual registrado'])}</span>
    <span><span class="t"><b>${esc(x.z['Ato previsto'])}</b> · ${esc(cl['Razão social'])} <span class="muted mono">${esc(x.z['ID prazo'])} · ${esc(x.z['ID processo'])} · ${esc((PR[x.z['ID processo']]||{}).Tribunal||'')}</span></span><br>
    <span class="s">Responsável técnico: ${esc(nome(x.resp))}${x.c.pet?' · peticionante: '+esc(nome(x.c.pet)):''}</span><br>
@@ -777,12 +798,12 @@ V.protocolo=()=>{
    <div class="card kpi c"><b>${conf.length}</b><span>prazos para conferir no portal (vencidos, sem data ou até 3 dias)</span></div>
    ${pu.map(e=>`<div class="card kpi"><b>${fila.filter(x=>x.c.pet===e.id).length}</b><span>na fila de ${esc(e.nome)}</span></div>`).join('')}
   </div>
-  <div class="sec"><h2>Fila de protocolo</h2><select class="fi" id="ppet" style="width:auto"><option value="">Todos os peticionantes</option>${pu.map(e=>`<option value="${e.id}"${PF2.pet===e.id?' selected':''}>${esc(e.nome)}</option>`).join('')}</select></div>
+  <div class="sec"><h2>Fila de protocolo</h2><select class="fi" id="ppet" style="width:auto"><option value="">Todos os peticionantes</option>${pu.map(e=>`<option value="${e.id}"${PF2.pet===e.id?' selected':''}>${esc(e.nome)}</option>`).join('')}</select>${drHTML('protocolo','Prazo processual')}</div>
   <p class="muted" style="margin-top:0">O advogado responsável revisa a peça, confirma os poderes nos autos e encaminha. O peticionante protocola com a própria credencial e registra o comprovante.</p>
   <div class="list">${F2.map(card).join('')||'<div class="card muted">Nenhum pedido de protocolo nesta fila. Para encaminhar, abra um prazo e escolha "Aguardando protocolo".</div>'}</div>
   <div class="sec"><h2>Conferir no portal</h2><span class="muted">${conf.length} prazos · mostrando os 25 mais críticos</span></div>
   <p class="muted" style="margin-top:0">Com o portal de volta, os prazos vencidos no registro e os sem data podem ser conferidos nos autos: foi cumprido? qual é a data correta? Registre como "Conferido no portal", com a evidência da consulta.</p>
-  <div class="list">${conf.slice(0,25).map(card).join('')}</div>${tribPanel()}`;
+  <div class="list">${conf.filter(x=>inDR('protocolo',x.z['Prazo processual registrado'])).slice(0,25).map(card).join('')}</div>${tribPanel()}`;
 };
 function openAcesso(id){
   const e=E[id];
@@ -921,6 +942,7 @@ function openRebal(){
     ${P.advs.map(e=>{const b=P.before[e.id],a=P.after[e.id];return`<div style="display:grid;grid-template-columns:8.5em 1fr 5.5em;gap:10px;align-items:center;font-size:14px;padding:5px 0"><span>${esc(e.nome)}${hasPortal(e.id)?' <span class="flag o" style="font-size:11px">portal</span>':''}</span>
      <div><div style="height:7px;background:var(--line);border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${b/mx*100}%;background:var(--mut)"></i></div><div style="height:7px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:3px"><i style="display:block;height:100%;width:${a/mx*100}%;background:var(--acc)"></i></div></div>
      <span class="mono" style="text-align:right">${b} → <b>${a}</b></span></div>`}).join('')}
+    ${(()=>{const g={};P.movs.forEach(m=>{if(!m[1]||!E[m[1]]||E[m[1]].funcao!=='Advogado'||E[m[2]].funcao!=='Advogado')return;const k=m[1]+'>'+m[2];g[k]=(g[k]||0)+1});const ks=Object.entries(g).sort((a,b)=>b[1]-a[1]);return ks.length?`<h3 style="font-size:15px;margin:14px 0 6px">De/para entre advogados · gera ${ks.length} minuta(s) de substabelecimento</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px">${ks.slice(0,12).map(([k,n])=>{const[a,b]=k.split('>');return`<div style="font-size:13px;background:var(--bg);border-radius:6px;padding:6px 8px">${esc(nome(a))} → <b>${esc(nome(b))}</b> · ${n}</div>`}).join('')}</div>`:''})()}
     <p class="hint">Barra cinza: carga atual · laranja: depois. Carga ponderada: vencido, sem data ou até 3 dias = 3 pontos; 4 a 7 dias = 2; mais de 7 dias = 1.</p>`};
   open(head('Redistribuição inteligente','Distribui os prazos abertos para que ninguém fique sobrecarregado')+`<div class="db">
    <div class="seg2" role="group" style="display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:12px">${[['ausencias','Cobrir ausências e sem responsável'],['equilibrar','Equilibrar toda a equipe']].map(([k,t])=>`<button data-rb="${k}" style="border:0;min-height:40px;padding:6px 12px;cursor:pointer;background:${RB.modo===k?'var(--ink)':'var(--card)'};color:${RB.modo===k?'var(--bg)':'var(--ink)'}">${t}</button>`).join('')}</div>
@@ -936,7 +958,7 @@ function openRebal(){
    $('#dlgIn').onclick=e=>{const b=e.target.closest('[data-rb]');if(b){RB.modo=b.dataset.rb;openRebal()}};
    $('#rbOk').onclick=async()=>{if(need())return;if(!isAdv())return $('#er').textContent='Somente advogado ou direção aplica redistribuição.';
     const P=planRebal(RB.modo);if(!P.movs.length)return $('#er').textContent='Nada a mover: a carga já está equilibrada.';
-    await commit('rebalance','EQUIPE',{modo:RB.modo==='ausencias'?'cobrir ausências':'equilibrar equipe',movidos:P.movs.length,lista:P.movs.map(m=>m.slice(0,3))},'Redistribuição inteligente');close();toast(P.movs.length+' prazos redistribuídos');render()}});
+    await commit('rebalance','EQUIPE',{modo:RB.modo==='ausencias'?'cobrir ausências':'equilibrar equipe',movidos:P.movs.length,lista:P.movs.map(m=>m.slice(0,3))},'Redistribuição inteligente');close();toast(P.movs.length+' prazos redistribuídos · minutas de substabelecimento geradas em Equipe');render()}});
 }
 
 /* ---------- e-mails ao cliente (simulação) e portal do cliente ---------- */
@@ -955,9 +977,9 @@ function outbox(cid){
 }
 const EM={i:0,cli:''};
 V.emails=()=>{
-  const L=outbox(EM.cli||null);const m=L[Math.min(EM.i,L.length-1)];
+  const L=outbox(EM.cli||null).filter(x=>inDR('emails',x.ts));const m=L[Math.min(EM.i,L.length-1)];
   return`<div class="card" style="border-left:5px solid var(--acc);margin-bottom:14px"><b>Simulação:</b> nenhum e-mail real é enviado. Aqui aparecem as mensagens que o sistema dispararia ao cliente quando um protocolo é aberto, quando o atendimento muda de situação e quando a Nota Pública é divulgada.</div>
-  <div class="filters"><select id="emc"><option value="">Todos os clientes</option>${Object.values(CL).map(c=>`<option value="${c['ID cliente']}"${EM.cli===c['ID cliente']?' selected':''}>${esc(c['Razão social'])}</option>`).join('')}</select><span class="muted" style="align-self:center">${L.length} mensagens</span></div>
+  <div class="filters"><select id="emc"><option value="">Todos os clientes</option>${Object.values(CL).map(c=>`<option value="${c['ID cliente']}"${EM.cli===c['ID cliente']?' selected':''}>${esc(c['Razão social'])}</option>`).join('')}</select>${drHTML('emails','Enviado em')}<span class="muted" style="align-self:center">${L.length} mensagens</span></div>
   <div style="display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:14px" class="emg">
    <div class="list" style="align-content:start;max-height:70vh;overflow:auto">${L.map((x,i)=>`<button class="item" data-em="${i}" style="grid-template-columns:1fr;${i===EM.i?'border-color:var(--acc)':''}"><span><span class="t"><b>${esc(x.as)}</b></span><br><span class="s">Para: ${esc(x.nomeTo)} · ${esc((CL[x.cli]||{})['Razão social'])} · ${fdt(new Date(x.ts))}</span></span></button>`).join('')||'<div class="card muted">Nenhuma mensagem ainda. Protocole um e-mail na Caixa de entrada ou divulgue a nota.</div>'}</div>
    <div>${m?`<div class="card" style="padding:0;overflow:hidden"><div style="background:#141517;color:#eceef0;padding:14px 18px;display:flex;gap:12px;align-items:center"><svg width="30" height="30" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#ff4f00"/><path d="M32 12 50 50H40l-8-18-8 18H14z" fill="#111"/></svg><div><b>Grupo Jurídico Atlas</b><div style="font-size:12px;color:#9aa0a8">contingencia@atlas.example</div></div><span class="flag" style="margin-left:auto;border-color:#ff8a4d;color:#ff8a4d">simulação</span></div>
@@ -999,6 +1021,116 @@ function openPortal(cid,preview){
      await commit('atendimento.novo',id,{assunto:as,tipo:'Solicitação de cliente',cliente:cid,processo:'',resp:eff(c['ID responsável']),sigilo:'Confidencial',status:'Aberto',prazo:new Date(Date.now()+h*36e5).toISOString()},'Aberta pelo Portal do Cliente: '+$('#cpm').value.trim().slice(0,200));
      if(preview)user=keep;close();toast('Solicitação '+id+' registrada');openPortal(cid,preview)}})};
 }
+
+/* ---------- agenda: conflitos de horário e realocação ---------- */
+const agEff=a=>{const c=st.ag[a['ID compromisso']]||{};const dur=pd(a.Fim)-pd(a['Início']);const ini=c.novo?pd(c.novo):pd(a['Início']);return{c,ini,fim:new Date(+ini+dur),resp:c.resp||eff(a['ID responsável']),sit:c.sit||a.Status}};
+const CANCEL=/Cancelado|Remarcação solicitada/;
+function conflictMap(){
+  const by={};for(const a of tab('Compromissos')){const e=agEff(a);if(!e.resp||CANCEL.test(e.sit))continue;(by[e.resp]=by[e.resp]||[]).push({id:a['ID compromisso'],ini:e.ini,fim:e.fim})}
+  const out={};for(const r in by){const L=by[r].sort((p,q)=>p.ini-q.ini);for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length&&L[j].ini<L[i].fim;j++){(out[L[i].id]=out[L[i].id]||[]).push(L[j].id);(out[L[j].id]=out[L[j].id]||[]).push(L[i].id)}}
+  return out;
+}
+let CF=null;const conflicts=()=>CF||(CF=conflictMap());
+function agItems(){
+  const cf=conflicts();
+  return tab('Compromissos').map(a=>{const e=agEff(a);return{a,id:a['ID compromisso'],ini:e.ini,fim:e.fim,resp:e.resp,sit:e.sit,ok:/Confirmado|Substituto|Remarcado/.test(e.sit),alerta:!e.resp||ferias(e.resp),conf:(cf[a['ID compromisso']]||[]).length,moved:!!e.c.novo}})
+   .filter(x=>(AGS.quem==='todos'||(AGS.quem==='meus'?(user&&user.id!=='DIR'?x.resp===user.id:true):AGS.quem==='alerta'?(x.alerta||!x.ok):AGS.quem==='conflito'?x.conf>0:x.resp===AGS.quem))&&(!AGS.tipo||x.a.Tipo===AGS.tipo))
+   .sort((p,q)=>p.ini-q.ini);
+}
+const chip=(x,full)=>`<button class="ev2${x.ok?' ok':''}${x.alerta?' al':''}${x.conf?' cf':''}" style="--c:${TP_COL[x.a.Tipo]||'var(--mut)'}" data-ag="${esc(x.id)}" title="${esc(x.a.Tipo+' · '+((CL[x.a['ID cliente']]||{})['Razão social']||'')+' · '+nome(x.resp)+(x.conf?' · CONFLITO de horário':''))}">${x.conf?'<b class="cfi">!</b>':''}<span class="mono">${p2(x.ini.getHours())}:${p2(x.ini.getMinutes())}</span> ${esc(full?x.a.Tipo+' · '+((CL[x.a['ID cliente']]||{})['Razão social']||''):x.a.Tipo.replace('Reunião com cliente','Reunião'))}${full?`<small>${esc(nome(x.resp))} · ${esc(x.a.Modalidade)} · ${esc(x.sit)}${x.conf?` · conflita com ${x.conf} compromisso(s)`:''}${x.moved?' · realocado':''}</small>`:''}</button>`;
+function freeSlots(resp,durMs,from,n){const out=[];const busy=tab('Compromissos').map(a=>({a,e:agEff(a)})).filter(o=>o.e.resp===resp&&!CANCEL.test(o.e.sit));
+  for(let d=0;d<21&&out.length<n;d++){const day=addD(from,d);if(day.getDay()===0||day.getDay()===6)continue;
+    for(const h of [9,10,11,14,15,16]){const ini=new Date(day.getFullYear(),day.getMonth(),day.getDate(),h),fim=new Date(+ini+durMs);if(ini<new Date())continue;
+      if(!busy.some(o=>o.e.ini<fim&&ini<o.e.fim)){out.push(ini);if(out.length>=n)break}}}return out}
+function freeSubs(a,e){const area=(PR[a['ID processo']]||{})['Área'];return advAtivos().filter(p=>p.id!==e.resp&&!tab('Compromissos').some(o=>{const f=agEff(o);return f.resp===p.id&&!CANCEL.test(f.sit)&&f.ini<e.fim&&e.ini<f.fim})).sort((p,q)=>(q.area===area)-(p.area===area))}
+const toLocalInput=d=>iso(d)+'T'+p2(d.getHours())+':'+p2(d.getMinutes());
+function openAgenda(id){
+  const a=tab('Compromissos').find(c=>c['ID compromisso']===id),e=agEff(a),c=e.c;const cf=conflicts()[id]||[];const dur=e.fim-e.ini;
+  const aud=a.Tipo==='Audiência';const slots=freeSlots(e.resp,dur,addD(today(),1),4);const subs=freeSubs(a,e).slice(0,4);
+  const others=cf.map(oid=>{const o=tab('Compromissos').find(x=>x['ID compromisso']===oid);const f=agEff(o);return`<div style="font-size:14px;padding:3px 0">• ${esc(o.Tipo)} · ${esc((CL[o['ID cliente']]||{})['Razão social'])} · ${fdt(f.ini)}–${p2(f.fim.getHours())}:${p2(f.fim.getMinutes())} <span class="mono muted">${esc(oid)}</span></div>`}).join('');
+  open(head(esc(a.Tipo)+' · '+esc(id),esc((CL[a['ID cliente']]||{})['Razão social'])+' · '+esc(a['ID processo']))+`<div class="db">
+   ${cf.length?`<div class="rd hoje" style="cursor:default;margin-bottom:12px"><span class="rdh"><i class="pulse"></i><b>Conflito de horário: ${esc(nome(e.resp))} tem ${cf.length} outro(s) compromisso(s) no mesmo horário</b></span>${others}
+    <span class="rds">${aud?'Audiência tem data fixada pelo juízo: designe um substituto livre ou peça redesignação nos autos.':'Reunião ou diligência: realoque para um horário livre ou designe substituto.'}</span></div>`:''}
+   <dl class="kv"><dt>Horário</dt><dd>${fdt(e.ini)} às ${p2(e.fim.getHours())}:${p2(e.fim.getMinutes())}${c.novo?` <span class="flag w">realocado; original ${fdt(pd(a['Início']))}</span>`:''}</dd><dt>Modalidade</dt><dd>${esc(a.Modalidade)}</dd><dt>Status no registro</dt><dd>${esc(a.Status)}</dd><dt>Responsável original</dt><dd>${esc(nome(a['ID responsável']))}</dd></dl>
+   <label class="f" for="sit">Situação</label><select class="fi" id="sit">${SIT_AG.map(s=>`<option${s===(c.sit||'A confirmar')?' selected':''}>${esc(s)}</option>`).join('')}</select>
+   <label class="f" for="rsp">Responsável</label><select class="fi" id="rsp"><option value="">Sem responsável</option>${respOpts(e.resp)}</select>
+   ${subs.length?`<p class="hint">Livres neste horário: ${subs.map(p=>`<button type="button" class="btn" data-sub="${p.id}" style="min-height:32px;padding:3px 10px;margin:2px">${esc(p.nome)}${p.area===(PR[a['ID processo']]||{})['Área']?' · mesma área':''}</button>`).join('')}</p>`:''}
+   <label class="f" for="nov">${aud?'Nova data (somente após redesignação pelo juízo)':'Realocar para'}</label><input class="fi" type="datetime-local" id="nov" value="${c.novo?esc(c.novo):''}">
+   ${slots.length?`<p class="hint">Horários livres de ${esc(nome(e.resp))}: ${slots.map(d=>`<button type="button" class="btn" data-slot="${toLocalInput(d)}" style="min-height:32px;padding:3px 10px;margin:2px">${DOW[d.getDay()]} ${fdt(d)}</button>`).join('')}</p>`:''}
+   <label class="f" for="nt">Nota (com quem confirmou, motivo da realocação)</label><textarea class="fi" id="nt"></textarea><div class="err" id="er"></div>
+  </div><div class="df"><button class="btn" data-x>Cancelar</button><button class="btn p" id="sv">Registrar</button></div>`,()=>{
+   $('#dlgIn').onclick=ev=>{const s=ev.target.closest('[data-slot]');if(s){$('#nov').value=s.dataset.slot;$('#sit').value='Remarcado (a confirmar)'}const b=ev.target.closest('[data-sub]');if(b){$('#rsp').value=b.dataset.sub;$('#sit').value='Substituto designado'}};
+   $('#sv').onclick=async()=>{if(need())return;const sit=$('#sit').value,resp=$('#rsp').value,nt=$('#nt').value.trim(),nov=$('#nov').value;
+    if(sit==='Confirmado com o cliente'&&!nt)return $('#er').textContent='Registre com quem e por qual canal a confirmação foi feita.';
+    if(nov&&aud&&!nt)return $('#er').textContent='Audiência: informe na nota o ato de redesignação do juízo.';
+    if(nov&&!nt)return $('#er').textContent='Explique o motivo da realocação na nota (ex.: conflito de horário).';
+    const d={};if(sit!==(c.sit||'A confirmar'))d.sit=sit;if(resp!==(e.resp||''))d.resp=resp;if(nov!==(c.novo||'')){d.novo=nov;if(nov&&!d.sit&&sit==='A confirmar')d.sit='Remarcado (a confirmar)'}
+    if(!Object.keys(d).length&&!nt)return $('#er').textContent='Nada mudou.';
+    await commit('agenda',id,d,nt);close();toast('Registrado · '+id);render()}});
+}
+
+/* ---------- substabelecimentos gerados pela redistribuição ---------- */
+function subsList(){
+  const out=[];let n=0;
+  for(const e of log){if(e.tipo!=='rebalance')continue;const g={};
+    for(const[pid,de,para] of e.dados.lista||[]){if(!de||!E[de]||E[de].funcao!=='Advogado'||!E[para]||E[para].funcao!=='Advogado')continue;const z=tab('Prazos').find(q=>q['ID prazo']===pid);if(!z)continue;const k=de+'>'+para;(g[k]=g[k]||{de,para,prazos:[],procs:new Set()});g[k].prazos.push(pid);g[k].procs.add(z['ID processo'])}
+    for(const k in g){n++;const id='SUB-'+String(n).padStart(3,'0');out.push({id,de:g[k].de,para:g[k].para,prazos:g[k].prazos,procs:[...g[k].procs],em:e.ts,assin:(st.subs||{})[id]})}}
+  return out;
+}
+function minutaTxt(s){
+  const P=s.procs.map(pid=>{const p=PR[pid]||{};return`• ${p['Referência interna (não CNJ)']} · ${p.Tribunal} · ${(CL[p['ID cliente']]||{})['Razão social']||''}`}).join('\n');
+  return`SUBSTABELECIMENTO COM RESERVA DE PODERES
+
+Por este instrumento, ${nome(s.de)}, advogado(a) inscrito(a) na OAB sob o nº __________, integrante do Grupo Jurídico Atlas, SUBSTABELECE, COM RESERVA DE IGUAIS PODERES, a ${nome(s.para)}, advogado(a) inscrito(a) na OAB sob o nº __________, integrante do mesmo escritório, os poderes da cláusula ad judicia que lhe foram outorgados pelos respectivos clientes nos processos relacionados abaixo, para o foro em geral, especialmente para:
+
+a) peticionar, protocolar e praticar os atos necessários ao cumprimento dos prazos processuais em curso;
+b) acompanhar audiências e diligências;
+c) receber intimações e ter vista dos autos.
+
+Ficam excluídos deste substabelecimento os poderes especiais de receber citação, confessar, reconhecer a procedência do pedido, transigir, desistir, renunciar, receber, dar quitação e firmar compromisso, salvo autorização expressa e específica.
+
+Processos (${s.procs.length}):
+${P}
+
+Local e data: ____________________, ${new Date().getDate()} de ${MES[new Date().getMonth()]} de ${new Date().getFullYear()}.
+
+______________________________________
+${nome(s.de)}
+Advogado(a) substabelecente`;
+}
+function openSub(id){
+  const s=subsList().find(x=>x.id===id);if(!s)return;const txt=minutaTxt(s);const canSign=user&&(user.id===s.de||user.id==='DIR');const ausente=ferias(s.de);
+  open(head('Minuta de substabelecimento · '+esc(id),'De '+esc(nome(s.de))+' para '+esc(nome(s.para))+' · '+s.procs.length+' processos · '+s.prazos.length+' prazos')+`<div class="db">
+   <pre class="msg" style="font-family:Georgia,serif;font-size:14.5px;line-height:1.6;background:var(--card);border:1px solid var(--line);padding:16px">${esc(txt)}</pre>
+   ${s.assin?`<div class="card" style="border-left:5px solid var(--ok)"><b>Assinado eletronicamente (simulação)</b><div class="muted" style="font-size:13px">por ${esc(nome(s.assin.por))} em ${fdt(new Date(s.assin.em))} · código de verificação <span class="mono">${esc(s.assin.cod)}</span></div></div>`:
+   `<p class="hint">${ausente?'O substabelecente está ausente: a assinatura depende de quem tenha poderes na procuração (por exemplo, sócio da direção, se a procuração for outorgada à sociedade).':'Assina o advogado substabelecente ou a direção.'} Antes de usar, confira se a procuração original admite substabelecimento e preencha a OAB.</p>`}
+   <div class="err" id="er"></div></div><div class="df"><button class="btn" id="cpM">Copiar minuta</button>${s.assin?'':`<button class="btn p" id="sgM">Assinar (simulação)</button>`}</div>`,()=>{
+   $('#cpM').onclick=async()=>{try{await navigator.clipboard.writeText(txt);toast('Minuta copiada')}catch(e){toast('Selecione e copie manualmente')}};
+   const b=$('#sgM');if(b)b.onclick=async()=>{if(need())return;if(!canSign)return $('#er').textContent='Assina o substabelecente ('+nome(s.de)+') ou a direção.';
+    const cod=(await sha(txt+user.id+Date.now())).slice(0,12).toUpperCase();await commit('substabelecimento',id,{acao:'assinar',de:s.de,para:s.para,processos:s.procs.length,cod},'Assinatura eletrônica simulada da minuta');close();toast('Substabelecimento assinado');render()}});
+}
+function subsHTML(){
+  const L=subsList();if(!L.length)return'';
+  return`<div class="sec"><h2>Substabelecimentos da redistribuição (de/para)</h2><span class="muted" style="font-size:13px">${L.filter(s=>s.assin).length} de ${L.length} assinados</span></div>
+  <p class="muted" style="margin-top:0">Para cada par de advogados da redistribuição, o sistema gera a minuta com poderes pré-estabelecidos e a lista dos processos. Só entre advogados: assistentes não recebem poderes.</p>
+  <div class="card scroll" style="padding:6px 12px"><table class="t stack"><thead><tr><th>Minuta</th><th>De</th><th>Para</th><th>Processos</th><th>Prazos</th><th>Assinatura</th><th></th></tr></thead><tbody>
+  ${L.map(s=>`<tr><td class="mono">${s.id}</td><td>${esc(nome(s.de))}${ferias(s.de)?' <span class="flag c">férias</span>':''}</td><td>${esc(nome(s.para))}</td><td>${s.procs.length}</td><td>${s.prazos.length}</td><td>${s.assin?`<span class="flag o">assinado · ${esc(nome(s.assin.por))}</span>`:'<span class="flag w">pendente</span>'}</td><td><button class="btn" style="min-height:36px;padding:5px 12px" data-sub-open="${s.id}">Abrir minuta</button></td></tr>`).join('')}</tbody></table></div>`;
+}
+/* alerta de redistribuição quando acessos são restabelecidos */
+function redisAlert(){
+  const lastRb=log.filter(e=>e.tipo==='rebalance').map(e=>e.ts).sort().pop()||'';
+  const novos=log.filter(e=>e.tipo==='acesso'&&e.ts>lastRb).map(e=>e.alvo);
+  const filaN=prazos().filter(x=>x.sit==='Aguardando protocolo').length;
+  return{novos:[...new Set(novos)],filaN};
+}
+function redisBanner(){const r=redisAlert();if(!r.novos.length)return'';
+  return`<div class="rd hoje" style="cursor:default;margin-bottom:14px"><span class="rdh"><i class="pulse"></i><b>Acesso restabelecido: ${esc(r.novos.map(nome).join(', '))}</b></span><span class="rds" style="font-size:14px;color:var(--ink)">Desde a última redistribuição, ${r.novos.length===1?'este advogado recuperou':'estes advogados recuperaram'} o acesso aos portais. Recalcule a distribuição e divida a fila de protocolo (${r.filaN} pedidos) entre todos os peticionantes.</span>
+   <span style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn p" id="rbBtn2">Recalcular redistribuição</button>${r.filaN?'<button class="btn" id="fqBtn">Dividir fila de protocolo</button>':''}</span></div>`}
+async function splitQueue(){if(need())return;if(!isAdv())return toast('Somente advogado ou direção.');
+  const pu=portalUsers().map(e=>e.id);const q=prazos().filter(x=>x.sit==='Aguardando protocolo').sort((a,b)=>(a.d??-9)-(b.d??-9));const load={};pu.forEach(id=>load[id]=0);const movs=[];
+  for(const x of q){const best=pu.slice().sort((a,b)=>load[a]-load[b])[0];load[best]++;if(best!==x.c.pet)movs.push([x.z['ID prazo'],x.c.pet||'',best])}
+  if(!movs.length)return toast('A fila já está equilibrada.');
+  await commit('filaprot','PROTOCOLO',{movidos:movs.length,lista:movs},'Fila de protocolo dividida entre '+pu.length+' peticionantes');toast(movs.length+' pedidos redistribuídos');render()}
 
 /* ---------- diálogos ---------- */
 const dlg=$('#dlg');
@@ -1101,26 +1233,12 @@ function openPrazo(id){
     if(ONLY_ADV.has(sit)&&!isAdv())return $('#er').textContent='Somente advogado ou direção pode registrar "'+sit+'".';
     if(NEED_EVID.has(sit)&&!ev)return $('#er').textContent='Informe a evidência para "'+sit+'".';
     if(sit==='Escalonado à direção'&&!nt)return $('#er').textContent='Explique o motivo do escalonamento na nota.';
+    if(sit==='Sem prazo processual (conferido)'&&!nt&&!ev)return $('#er').textContent='Explique na nota por que não há prazo (ex.: ato sem prazo fixado, conferido nos autos).';
     const d={};if(sit!==x.sit)d.sit=sit;if(resp!==(x.resp||''))d.resp=resp;if(ev!==(x.c.evid||''))d.evid=ev;if(via!==(x.c.via||''))d.via=via;if(fis!==!!x.c.fisico)d.fisico=fis?'sim':'';
     if(sit==='Aguardando protocolo'&&(sit!==x.sit||$('#pet').value!==x.c.pet)){d.pet=$('#pet').value;d.peca='sim';d.poderes='sim'}
     if(sit==='Protocolado (evidência)'&&sit!==x.sit)d.pet=user.id;
     if(!Object.keys(d).length&&!nt)return $('#er').textContent='Nada mudou.';
     await commit('prazo',id,d,nt);close();toast('Registrado no livro · '+id);render()}});
-}
-
-function openAgenda(id){
-  const a=tab('Compromissos').find(c=>c['ID compromisso']===id),c=st.ag[id]||{};
-  open(head(esc(a.Tipo)+' · '+esc(id),esc((CL[a['ID cliente']]||{})['Razão social'])+' · '+esc(a['ID processo']))+`<div class="db">
-   <dl class="kv"><dt>Início</dt><dd>${fdt(pd(a['Início']))} às ${esc(a.Fim.slice(11))}</dd><dt>Modalidade</dt><dd>${esc(a.Modalidade)}</dd><dt>Status no registro</dt><dd>${esc(a.Status)}</dd><dt>Responsável original</dt><dd>${esc(nome(a['ID responsável']))}</dd></dl>
-   <label class="f" for="sit">Situação</label><select class="fi" id="sit">${SIT_AG.map(s=>`<option${s===(c.sit||'A confirmar')?' selected':''}>${esc(s)}</option>`).join('')}</select>
-   <label class="f" for="rsp">Responsável</label><select class="fi" id="rsp"><option value="">Sem responsável</option>${respOpts(c.resp||a['ID responsável'])}</select>
-   <label class="f" for="nt">Nota (com quem confirmou, por qual canal)</label><textarea class="fi" id="nt"></textarea><div class="err" id="er"></div>
-  </div><div class="df"><button class="btn" data-x>Cancelar</button><button class="btn p" id="sv">Registrar</button></div>`,()=>{
-   $('#sv').onclick=async()=>{if(need())return;const sit=$('#sit').value,resp=$('#rsp').value,nt=$('#nt').value.trim();
-    if(sit==='Confirmado com o cliente'&&!nt)return $('#er').textContent='Registre com quem e por qual canal a confirmação foi feita.';
-    const d={};if(sit!==(c.sit||'A confirmar'))d.sit=sit;if(resp!==(c.resp||a['ID responsável']||''))d.resp=resp;
-    if(!Object.keys(d).length&&!nt)return $('#er').textContent='Nada mudou.';
-    await commit('agenda',id,d,nt);close();toast('Registrado · '+id);render()}});
 }
 
 function guessFromMail(m){
@@ -1207,7 +1325,7 @@ function render(){
   on('#rtc','click',async()=>{try{await navigator.clipboard.writeText(relTxt());toast('Resumo copiado')}catch(e){toast('Não foi possível copiar')}});
   paintBell();
   {const fp=prazos().filter(x=>x.sit==='Aguardando protocolo').length;$('#bdProt').textContent=fp||'';$('#bdProt').hidden=!fp}
-  on('#rbBtn','click',()=>{if(!need())openRebal()});on('#emc','change',e=>{EM.cli=e.target.value;EM.i=0;render()});
+  on('#rbBtn','click',()=>{if(!need())openRebal()});on('#rbBtn2','click',()=>{if(!need())openRebal()});on('#fqBtn','click',splitQueue);on('#emc','change',e=>{EM.cli=e.target.value;EM.i=0;render()});
   on('#rcli','change',e=>{RC.cli=e.target.value;render()});on('#rcp','click',()=>{try{window.print()}catch(e){}});
   on('#ppet','change',e=>{PF2.pet=e.target.value;render()});
   on('#q','input',e=>{F.q=e.target.value;F.pg=0;clearTimeout(on.t);on.t=setTimeout(()=>{render();const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length)},250)});
@@ -1220,8 +1338,10 @@ function render(){
   on('#cpC','click',async()=>{try{await navigator.clipboard.writeText(csv());toast('CSV copiado')}catch(e){toast('Não foi possível copiar')}});
   on('#reset','click',()=>open(head('Reiniciar demonstração?','Apaga o livro de registro deste navegador. Exporte antes se quiser guardar.')+`<div class="df"><button class="btn" data-x>Cancelar</button><button class="btn p" id="rk">Apagar e reiniciar</button></div>`,()=>{$('#rk').onclick=()=>{log=[];st=blank();store.set('atlas.log',log);close();render()}}));
 }
-view.addEventListener('click',e=>{const b=e.target.closest('[data-pz],[data-ag],[data-mail],[data-at],[data-rec],[data-proc],[data-redis],[data-acesso],[data-em],[data-portal],[data-trib],[data-radf]');if(!b)return;
+view.addEventListener('click',e=>{const b=e.target.closest('[data-pz],[data-ag],[data-mail],[data-at],[data-rec],[data-proc],[data-redis],[data-acesso],[data-em],[data-portal],[data-trib],[data-radf],[data-fx],[data-sub-open]');if(!b)return;
   if(b.dataset.acesso){if(!need())openAcesso(b.dataset.acesso);return}
+  if(b.dataset.subOpen){openSub(b.dataset.subOpen);return}
+  if(b.dataset.fx!==undefined){F.faixa=b.dataset.fx;F.pg=0;render();return}
   if(b.dataset.radf){RAD.f=b.dataset.radf;render();return}
   if(b.dataset.trib){if(!need())openTrib(b.dataset.trib);return}
   if(b.dataset.em!==undefined){EM.i=+b.dataset.em;render();return}
