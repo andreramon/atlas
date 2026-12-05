@@ -121,7 +121,7 @@ footer{border-top:1px solid var(--line);padding:14px max(2.4vw,14px);font-size:1
 .pager{display:flex;gap:10px;align-items:center;justify-content:center;margin-top:14px}
 </style>
 <main id="view"><p class="muted">Carregando a base operacional…</p></main>
-<footer><span>Atlas Contingência v9.1 · protótipo AB2L GenZ Hack 2026 · PHP-Panic</span><span id="ftBase">Base: exportação de 04/12/2026, 10h BRT · 2.400 processos</span><span id="ftHash">Cadeia de auditoria: vazia</span></footer>
+<footer><span>Atlas Contingência v9.2 · protótipo AB2L GenZ Hack 2026 · PHP-Panic</span><span id="ftBase">Base: exportação de 04/12/2026, 10h BRT · 2.400 processos</span><span id="ftHash">Cadeia de auditoria: vazia</span></footer>
 </div></div>
 
 <style>
@@ -149,6 +149,13 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 </style>
 <style>
 #login[hidden],#cportal[hidden],#tour[hidden]{display:none}
+.ch-fab{position:fixed;right:20px;bottom:20px;z-index:16;display:flex;gap:8px;align-items:center;background:var(--acc);color:#111;border:0;border-radius:999px;padding:12px 18px 12px 14px;font-weight:600;cursor:pointer;box-shadow:0 10px 30px #ff4f0066;animation:fab 2.2s ease-in-out infinite}@keyframes fab{0%,100%{box-shadow:0 0 0 0 #ff4f0088}50%{box-shadow:0 0 0 12px #ff4f0000}}
+.ch-box[hidden]{display:none}.ch-box{position:fixed;right:20px;bottom:84px;z-index:17;width:min(370px,calc(100vw - 24px));height:min(520px,70vh);background:var(--card);border-radius:16px;box-shadow:0 20px 60px #0006;display:flex;flex-direction:column;overflow:hidden;color:var(--ink)}
+.ch-h{background:#141517;color:#fff;display:flex;gap:10px;align-items:center;padding:10px 12px}.ch-x{margin-left:auto;background:none;border:0;color:#fff;font-size:24px;cursor:pointer}
+.ch-b{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}.ch-m{max-width:82%;background:var(--card);border:1px solid var(--line);border-radius:12px 12px 12px 4px;padding:8px 10px;font-size:14px}.ch-m.me{align-self:flex-end;background:var(--acc);color:#111;border-color:var(--acc);border-radius:12px 12px 4px 12px}.ch-m small{display:block;font-size:11px;opacity:.6;margin-top:2px}
+.ch-q{background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:12px;text-align:center;display:flex;flex-direction:column;gap:4px;font-size:14px}.ch-q span{color:var(--mut);font-size:13px}
+.ch-dots{display:inline-flex;gap:4px;justify-content:center}.ch-dots i{width:7px;height:7px;border-radius:50%;background:var(--mut);animation:blink 1.2s infinite}.ch-dots i:nth-child(2){animation-delay:.2s}.ch-dots i:nth-child(3){animation-delay:.4s}
+.ch-f{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}.ch-f input{flex:1;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);color:var(--ink);font-size:15px}.ch-end{border:0;background:none;color:var(--mut);font-size:12px;padding:0 0 8px;cursor:pointer}.ch-st{display:flex;gap:4px;justify-content:center}.ch-st button{background:none;border:0;font-size:26px;color:#e0b341;cursor:pointer}
 #tour{position:fixed;inset:0;z-index:30}#tourHole{position:fixed;border-radius:10px;box-shadow:0 0 0 9999px rgba(10,11,13,.62);transition:all .25s ease;pointer-events:none;outline:2px solid var(--acc)}
 #tourTip{position:fixed;background:var(--card);color:var(--ink);border-radius:14px;padding:16px 18px;box-shadow:0 18px 50px #0007;transition:top .25s,left .25s}#tourTip h3{font-size:18px;margin:6px 0 6px}#tourTip p{margin:0 0 12px;font-size:15px;color:var(--ink)}
 .tt-act{display:flex;gap:8px;align-items:center}.tt-prog{display:flex;gap:4px}.tt-prog i{height:4px;flex:1;border-radius:2px;background:var(--line)}.tt-prog i.done{background:var(--ok)}.tt-prog i.on{background:var(--acc)}
@@ -374,7 +381,7 @@ V.atendimentos=()=>{
   const L=Object.values(st.at).filter(a=>inDR('atendimentos',a.em)).sort((a,b)=>a.prazo.localeCompare(b.prazo));
   const now=new Date();
   return`<div class="sec" style="margin-top:0"><span></span><button class="btn p" id="novoAt">Novo atendimento</button></div>
-  <p class="muted" style="margin-top:0">Prazo de primeira resposta proposto por perfil do cliente: Estratégico ${SLA['Estratégico']}h, Empresarial ${SLA['Empresarial']}h, Regular ${SLA['Regular']}h.</p>
+  <p class="muted" style="margin-top:0">Prazo de primeira resposta proposto por perfil do cliente: Estratégico ${SLA['Estratégico']}h, Empresarial ${SLA['Empresarial']}h, Regular ${SLA['Regular']}h.${(()=>{const c=log.filter(e=>e.tipo==='csat');return c.length?` · Satisfação no chat: <b>${(c.reduce((a,e)=>a+e.dados.nota,0)/c.length).toFixed(1)}/5</b> (${c.length} avaliações)`:''})()}</p>
   <div class="filters">${drHTML('atendimentos','Aberto em')}<span class="muted" style="align-self:center">${L.length} atendimentos</span></div>
   <div class="list">${L.map(a=>{const late=a.status!=='Respondido'&&new Date(a.prazo)<now;return`<button class="item" data-at="${esc(a.id)}">
    <span class="d mono" style="color:${late?'var(--crit)':'inherit'}">${esc(a.id)}</span>
@@ -414,7 +421,7 @@ let DOS=null;
 const TITLES={painel:['Painel de acompanhamento','Operação'],prazos:['Fila de prazos','Operação'],protocolo:['Protocolo e portais','Operação'],caixa:['Caixa de entrada','Operação'],atendimentos:['Atendimentos','Operação'],agenda:['Agenda','Operação'],timeline:['Timeline da contingência','Acompanhamento'],processos:['Processos','Acompanhamento'],dossie:['Dossiê do processo','Acompanhamento › Processos'],equipe:['Equipe e comitê de crise','Acompanhamento'],auditoria:['Registro de auditoria','Governança'],comunicacao:['Comunicação institucional','Governança'],emails:['E-mails ao cliente (simulação)','Governança'],relatorio:['Relatório de turno','Governança'],cliente:['Relatório gerencial do cliente','Acompanhamento'],retomada:['Retomada e reconciliação','Governança']};
 const ini=n=>String(n||'?').split(' ').filter(Boolean).map(w=>w[0]).slice(0,2).join('').toUpperCase();
 function setWho(){$('#whoName').textContent=user?user.nome:'Selecionar operador';$('#av').textContent=user?ini(user.nome):'?'}
-const TL_ICON={prazo:['Prazo','var(--acc)'],agenda:['Agenda','#3b82c4'],'atendimento.novo':['Protocolo','var(--ok)'],atendimento:['Atendimento','var(--ok)'],lancamento:['Retomada','#7d4fd6'],redistribuicao:['Redistribuição','var(--warn)'],nota:['Comunicação','#d6336c'],acesso:['Credencial','#7d4fd6'],rebalance:['Redistribuição','var(--warn)'],tribunal:['Tribunal','#3b82c4'],substabelecimento:['Substabelecimento','#7d4fd6'],filaprot:['Fila de protocolo','var(--acc)']};
+const TL_ICON={prazo:['Prazo','var(--acc)'],agenda:['Agenda','#3b82c4'],'atendimento.novo':['Protocolo','var(--ok)'],atendimento:['Atendimento','var(--ok)'],lancamento:['Retomada','#7d4fd6'],redistribuicao:['Redistribuição','var(--warn)'],nota:['Comunicação','#d6336c'],acesso:['Credencial','#7d4fd6'],rebalance:['Redistribuição','var(--warn)'],csat:['Satisfação','#e0b341'],tribunal:['Tribunal','#3b82c4'],substabelecimento:['Substabelecimento','#7d4fd6'],filaprot:['Fila de protocolo','var(--acc)']};
 function procOf(e){
   if(e.tipo==='prazo'){const z=tab('Prazos').find(z=>z['ID prazo']===e.alvo);return z&&z['ID processo']}
   if(e.tipo==='agenda'){const a=tab('Compromissos').find(a=>a['ID compromisso']===e.alvo);return a&&a['ID processo']}
@@ -431,6 +438,7 @@ function descE(e){
   if(e.tipo==='substabelecimento')return`Substabelecimento ${e.alvo} assinado: ${nome(d.de)} → ${nome(d.para)} (${d.processos} processos)`;
   if(e.tipo==='filaprot')return`Fila de protocolo dividida: ${d.movidos} pedidos`;
   if(e.tipo==='tribunal')return`${e.alvo}: ${d.modo}${d.ato?' ('+d.ato+')':''}`;
+  if(e.tipo==='csat')return`Avaliação do chat: ${d.nota}/5 (${(CL[d.cliente]||{})['Razão social']||''})`;
   if(e.tipo==='rebalance')return`Redistribuição inteligente: ${d.movidos} prazos (${d.modo})`;
   if(e.tipo==='acesso')return`Acesso ao portal recuperado: ${nome(e.alvo)}`;
   if(e.tipo==='nota')return{versao:'Nota Pública: nova versão',revisao:'Nota Pública enviada à direção',aprovar:'Nota Pública aprovada (v'+d.v+')',devolver:'Nota Pública devolvida para ajustes',publicar:'Nota Pública divulgada (simulação)'}[d.acao];
@@ -513,7 +521,7 @@ V.equipe=()=>{
    <p style="font-size:14px;margin:10px 0">${esc(papel(e))}</p>${e.funcao==='Advogado'&&e.disp==='Ativo'?(hasPortal(e.id)?'<p class="flag o" style="margin:0 0 10px">Portal: acesso recuperado</p>':`<p class="flag c" style="margin:0 0 10px">Portal: credencial redefinida, sem acesso</p>${user&&user.id==='DIR'?`<button class="btn" style="width:100%;margin-bottom:10px" data-acesso="${esc(e.id)}">Registrar acesso recuperado</button>`:''}`):''}
    ${red?`<p class="flag w">Carteira redistribuída para ${esc(nome(red))}</p>`:`<div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center">${[[pz.length,'prazos'],[urg,'urgentes'],[ag,'agenda 7d'],[at,'atend.']].map(([n,l],i)=>`<div style="background:var(--bg);border-radius:8px;padding:8px 4px"><b style="font-size:20px;${i===1&&n?'color:var(--crit)':''}">${n}</b><div class="muted" style="font-size:12px">${l}</div></div>`).join('')}</div>`}
    ${e.disp!=='Ativo'&&!red?`<button class="btn p" style="margin-top:12px;width:100%" data-redis="${esc(id)}">Redistribuir carteira</button>`:''}</div>`};
-  return redisBanner()+`<div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2 style="font-size:18px">Comitê de crise</h2><button class="btn p" id="rbBtn">Redistribuição inteligente</button></div><p style="margin:6px 0 0;font-size:15px"><b>Direção institucional</b> coordena e decide escalonamentos · <b>advogados</b> respondem pela validação técnica de prazos e pela comunicação com clientes da carteira · <b>assistentes</b> fazem triagem da caixa de entrada e registro · <b>peticionantes</b> (${esc(portalUsers().map(e=>e.nome).join(' e '))}, únicos com acesso próprio aos portais) protocolam e conferem nos autos, sem compartilhar credenciais. Quem valida o quê está travado no sistema.</p></div>
+  return redisBanner()+`<div class="card" style="margin-bottom:14px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2 style="font-size:18px">Comitê de crise</h2><span style="display:flex;gap:8px">${log.some(e=>e.tipo==='rebalance'&&e.dados.modo!=='desfazer')?'<button class="btn" id="rbUndo">Desfazer última</button>':''}<button class="btn p" id="rbBtn">Redistribuição inteligente</button></span></div><p style="margin:6px 0 0;font-size:15px"><b>Direção institucional</b> coordena e decide escalonamentos · <b>advogados</b> respondem pela validação técnica de prazos e pela comunicação com clientes da carteira · <b>assistentes</b> fazem triagem da caixa de entrada e registro · <b>peticionantes</b> (${esc(portalUsers().map(e=>e.nome).join(' e '))}, únicos com acesso próprio aos portais) protocolam e conferem nos autos, sem compartilhar credenciais. Quem valida o quê está travado no sistema.</p></div>
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))">${Object.values(E).map(card).join('')}</div>${subsHTML()}`;
 };
 function openRedis(id){
@@ -530,7 +538,6 @@ async function seedDemo(){
   const N='[Cenário de demonstração]';
   const venc=prazos().filter(x=>x.faixa==='Vencido no registro').slice(0,3);
   const tres=prazos().filter(x=>x.faixa==='Até 3 dias').slice(0,2);
-  as('DIR');await commit('redistribuicao','E07',{para:'E02',escopo:'prazos e compromissos abertos'},N+' Lívia em férias; carteira trabalhista assumida por Rafael');
   for(const [mid,uid,tipo,sg] of [['MSG-016','E05','Pedido de posicionamento institucional','Confidencial'],['MSG-018','E05','Pedido de posicionamento institucional','Confidencial'],['MSG-015','E01','Questão de segurança da informação','Restrito: não trafegar anexos por e-mail'],['MSG-010','E06','Solicitação de cliente','Confidencial'],['MSG-017','E04','Pedido de posicionamento institucional','Confidencial']]){
     as(uid==='E05'?'E10':uid==='E06'?'E11':uid==='E04'?'E09':'E11');const m=MAILS.find(x=>x.id===mid);const g=guessFromMail(m);const cli=g.cli;const per=(CL[cli]||{}).Perfil;
     const id='CTG-'+String(st.seqAt+1).padStart(4,'0');
@@ -742,6 +749,7 @@ function notifs(){
   const t0=today(),t1=addD(t0,2);const ag=(tab('Compromissos').filter(a=>{const d=pd(a['Início']);const c=st.ag[a['ID compromisso']]||{};return d>=t0&&d<t1&&mine(c.resp||eff(a['ID responsável']))&&!/Confirmado|Substituto/.test(c.sit||a.Status)})).length;
   if(hasPortal(me)){const q=prazos().filter(x=>x.sit==='Aguardando protocolo'&&x.c.pet===me).length;if(q)out.unshift(['a',`${q} pedido${q>1?'s':''} de protocolo na sua fila`,'#protocolo'])}
   if(dir){const sem=advAtivos().length-portalUsers().length;if(sem)out.push(['w',`${sem} advogados ainda sem acesso aos portais`,'#equipe'])}
+  {const lr=log.filter(e=>e.tipo==='rebalance').pop();if(lr&&!dir){const mine=(lr.dados.lista||[]).filter(m=>m[2]===me);if(mine.length){const u=mine.filter(m=>{const x=prazos().find(p=>p.z['ID prazo']===m[0]);return x&&W_FX[x.faixa]===3}).length;out.unshift(['a',`Você recebeu ${mine.length} peças na redistribuição${u?', '+u+' urgentes':''}`,'#prazos'])}}}
   {const r=redisAlert();if(r.novos.length&&(dir||isAdv()))out.unshift(['a','Acesso restabelecido ('+r.novos.map(nome).join(', ')+'): recalcular redistribuição','#equipe'])}
   {const cf=conflicts();const n=Object.keys(cf).filter(id=>{const a=tab('Compromissos').find(x=>x['ID compromisso']===id);const e=agEff(a);return e.ini>=today()&&(dir||e.resp===me)}).length;if(n)out.push(['c',`${n} compromisso${n>1?'s':''} ${dir?'':'seu'+(n>1?'s':'')+' '}em conflito de horário`,'#agenda'])}
   if(ag)out.push(['w',`${ag} compromisso${ag>1?'s':''} até amanhã sem confirmação`,'#agenda']);
@@ -914,56 +922,57 @@ V.cliente=()=>{
 
 /* ---------- redistribuição inteligente ---------- */
 const W_FX={'Vencido no registro':3,'Sem data':3,'Até 3 dias':3,'4 a 7 dias':2,'Mais de 7 dias':1};
-const CAP=id=>hasPortal(id)?0.6:1; // peticionantes também atendem a fila de protocolo
+const CAP=id=>hasPortal(id)?0.3:1; // peticionantes conferem e protocolam; redigem só 30%
+const CPX={'Contestação':3,'Recurso':3,'Manifestação':2,'Juntada de documentos':1};
+const pesoP=x=>(W_FX[x.faixa]||1)*(CPX[x.z['Ato previsto']]||2);
 function planRebal(modo){
-  const staff=Object.values(E).filter(e=>e.disp==='Ativo');const byId=Object.fromEntries(staff.map(e=>[e.id,e]));
+  const advs=advAtivos();const ids=new Set(advs.map(e=>e.id));
   const open=prazos().filter(x=>x.aberto&&!x.tratado&&x.sit!=='Aguardando protocolo');
-  const load={};staff.forEach(e=>load[e.id]=0);const pool=[];
-  for(const x of open){const w=W_FX[x.faixa]||1;if(!x.resp||!byId[x.resp])pool.push({x,w,de:x.resp||'',r:'Advogado'});else load[x.resp]+=w}
-  const before={...load};
-  if(modo==='equilibrar'){
-    for(const r of ['Advogado','Assistente jurídico']){const g=staff.filter(e=>e.funcao===r);
-      const tot=g.reduce((a,e)=>a+load[e.id],0)+pool.filter(p=>p.r===r).reduce((a,p)=>a+p.w,0);const capT=g.reduce((a,e)=>a+CAP(e.id),0);
-      for(const e of g){const alvo=tot*CAP(e.id)/capT;if(load[e.id]<=alvo*1.1)continue;
-        const mine=open.filter(x=>x.resp===e.id).map(x=>({x,w:W_FX[x.faixa]||1,de:e.id,r})).sort((a,b)=>a.w-b.w||(b.x.d??0)-(a.x.d??0));
-        for(const q of mine){if(load[e.id]-q.w<alvo)break;load[e.id]-=q.w;pool.push(q)}}}
-  }
+  const load={};advs.forEach(e=>load[e.id]=0);const pool=[];
+  for(const x of open){const w=pesoP(x);const r=x.resp;
+    if(r&&ids.has(r))load[r]+=w;else if(!r||ferias(r))pool.push({x,w,de:r||'',mot:r?'ausência':'sem responsável'})}
+  const before={...load};const capT=advs.reduce((a,e)=>a+CAP(e.id),0);
+  const tot=Object.values(load).reduce((a,b)=>a+b,0)+pool.reduce((a,p)=>a+p.w,0);const unit=tot/capT;
+  if(modo==='equilibrar'){for(const e of advs){const alvo=unit*CAP(e.id)*1.15;if(load[e.id]<=alvo)continue;
+    const mine=open.filter(x=>x.resp===e.id).map(x=>({x,w:pesoP(x),de:e.id,mot:'carga'})).sort((a,b)=>a.w-b.w);
+    for(const q of mine){if(load[e.id]-q.w<unit*CAP(e.id))break;load[e.id]-=q.w;pool.push(q)}}}
   pool.sort((a,b)=>b.w-a.w);const movs=[];
-  for(const p of pool){const area=(PR[p.x.z['ID processo']]||{})['Área'];let best=null,bs=1e9;
-    for(const e of staff){if(e.id===p.de||e.funcao!==p.r)continue;const sc=(load[e.id]+p.w)/CAP(e.id)*(e.area===area?1:1.15);if(sc<bs){bs=sc;best=e}}
-    if(!best)continue;load[best.id]+=p.w;movs.push([p.x.z['ID prazo'],p.de,best.id,p.w,best.area===area])}
-  const keep=Object.keys(before).filter(id=>before[id]||load[id]);
-  return{advs:staff.filter(e=>keep.includes(e.id)),before,after:load,movs};
+  for(const p of pool){const area=(PR[p.x.z['ID processo']]||{})['Área'];const lim=e=>unit*CAP(e.id)*1.15;
+    let c=advs.filter(e=>e.id!==p.de&&load[e.id]+p.w<=lim(e));if(!c.length)c=advs.filter(e=>e.id!==p.de);
+    let best=null;
+    if(p.w>=9){const pr=PR[p.x.z['ID processo']]||{},cl=CL[p.x.z['ID cliente']]||{};best=c.find(e=>e.id===eff(pr['ID responsável']))||c.find(e=>e.id===eff(cl['ID responsável']))}
+    if(!best){const ra=e=>load[e.id]/CAP(e.id);const ar=c.filter(e=>e.area===area&&ra(e)<unit);best=(ar.length?ar:c).sort((a,b)=>(load[a.id]+p.w)/CAP(a.id)-(load[b.id]+p.w)/CAP(b.id))[0]}
+    if(!best)continue;load[best.id]+=p.w;movs.push([p.x.z['ID prazo'],p.de,best.id,p.w,best.area===area,p.mot])}
+  return{advs,before,after:load,movs,unit};
 }
 const RB={modo:'ausencias'};
 function openRebal(){
-  const draw=()=>{const P=planRebal(RB.modo);const mx=Math.max(1,...Object.values(P.before),...Object.values(P.after));
-   const sd=a=>{const v=Object.values(a),m=v.reduce((x,y)=>x+y,0)/v.length;return Math.sqrt(v.reduce((x,y)=>x+(y-m)**2,0)/v.length)};
-   const mesma=P.movs.filter(m=>m[4]).length;
+  const draw=()=>{const P=planRebal(RB.modo);const rat=(o,e)=>o[e.id]/CAP(e.id);
+   const sd=o=>{const v=P.advs.map(e=>rat(o,e)),m=v.reduce((x,y)=>x+y,0)/v.length;return Math.sqrt(v.reduce((x,y)=>x+(y-m)**2,0)/v.length)};
+   const mx=Math.max(1,...P.advs.map(e=>Math.max(rat(P.before,e),rat(P.after,e))));const mesma=P.movs.filter(m=>m[4]).length;
+   const rec={};P.movs.forEach(m=>{rec[m[2]]=rec[m[2]]||{n:0,u:0};rec[m[2]].n++;if(m[3]>=6)rec[m[2]].u++});
+   const mot={};P.movs.forEach(m=>mot[m[5]]=(mot[m[5]]||0)+1);
    $('#rbBody').innerHTML=`<div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px">
-    <div class="card" style="padding:10px"><b style="font-size:22px">${P.movs.length}</b><div class="muted" style="font-size:13px">prazos a mover</div></div>
-    <div class="card" style="padding:10px"><b style="font-size:22px">${P.movs.length?Math.round(mesma/P.movs.length*100):0}%</b><div class="muted" style="font-size:13px">ficam na mesma área</div></div>
-    <div class="card" style="padding:10px"><b style="font-size:22px">${sd(P.before).toFixed(0)} → ${sd(P.after).toFixed(0)}</b><div class="muted" style="font-size:13px">desvio da carga (menor = mais justo)</div></div></div>
-    ${P.advs.map(e=>{const b=P.before[e.id],a=P.after[e.id];return`<div style="display:grid;grid-template-columns:8.5em 1fr 5.5em;gap:10px;align-items:center;font-size:14px;padding:5px 0"><span>${esc(e.nome)}${hasPortal(e.id)?' <span class="flag o" style="font-size:11px">portal</span>':''}</span>
-     <div><div style="height:7px;background:var(--line);border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${b/mx*100}%;background:var(--mut)"></i></div><div style="height:7px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:3px"><i style="display:block;height:100%;width:${a/mx*100}%;background:var(--acc)"></i></div></div>
-     <span class="mono" style="text-align:right">${b} → <b>${a}</b></span></div>`}).join('')}
-    ${(()=>{const g={};P.movs.forEach(m=>{if(!m[1]||!E[m[1]]||E[m[1]].funcao!=='Advogado'||E[m[2]].funcao!=='Advogado')return;const k=m[1]+'>'+m[2];g[k]=(g[k]||0)+1});const ks=Object.entries(g).sort((a,b)=>b[1]-a[1]);return ks.length?`<h3 style="font-size:15px;margin:14px 0 6px">De/para entre advogados · gera ${ks.length} minuta(s) de substabelecimento</h3><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px">${ks.slice(0,12).map(([k,n])=>{const[a,b]=k.split('>');return`<div style="font-size:13px;background:var(--bg);border-radius:6px;padding:6px 8px">${esc(nome(a))} → <b>${esc(nome(b))}</b> · ${n}</div>`}).join('')}</div>`:''})()}
-    <p class="hint">Barra cinza: carga atual · laranja: depois. Carga ponderada: vencido, sem data ou até 3 dias = 3 pontos; 4 a 7 dias = 2; mais de 7 dias = 1.</p>`};
+    <div class="card" style="padding:10px"><b style="font-size:24px">${P.movs.length}</b><div class="muted" style="font-size:13px">peças mudam de mãos${Object.keys(mot).length?' · '+Object.entries(mot).map(([k,v])=>v+' por '+k).join(', '):''}</div></div>
+    <div class="card" style="padding:10px"><b style="font-size:24px">${P.movs.length?Math.round(mesma/P.movs.length*100):0}%</b><div class="muted" style="font-size:13px">ficam na mesma área</div></div>
+    <div class="card" style="padding:10px"><b style="font-size:24px;color:${sd(P.after)<=sd(P.before)?'var(--ok)':'var(--crit)'}">${sd(P.before).toFixed(0)} → ${sd(P.after).toFixed(0)}</b><div class="muted" style="font-size:13px">desequilíbrio da carga (menor = mais justo)</div></div></div>
+    <div style="display:grid;gap:8px">${P.advs.map(e=>{const b=rat(P.before,e),a=rat(P.after,e),r=rec[e.id];return`<div style="border:1px solid var(--line);border-radius:10px;padding:10px 12px">
+     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="av" style="width:30px;height:30px">${esc(ini(e.nome))}</span><b>${esc(e.nome)}</b><span class="muted" style="font-size:13px">${esc(e.area)} · ${hasPortal(e.id)?'confere e protocola · redige 30%':'redige 100%'}</span><span style="margin-left:auto" class="flag ${r?'a':''}">${r?`+${r.n} peças${r.u?' · '+r.u+' urgentes':''}`:'sem mudança'}</span></div>
+     <div style="display:grid;grid-template-columns:4.5em 1fr 3em;gap:8px;align-items:center;font-size:12px;margin-top:8px"><span class="muted">antes</span><div style="height:8px;background:var(--line);border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${b/mx*100}%;background:var(--mut)"></i></div><span class="mono">${P.before[e.id]}</span>
+     <span class="muted">depois</span><div style="height:8px;background:var(--line);border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${a/mx*100}%;background:var(--acc)"></i></div><span class="mono"><b>${P.after[e.id]}</b></span></div></div>`}).join('')}</div>
+    <p class="hint">Carga = urgência × complexidade da peça (contestação e recurso 3, manifestação 2, juntada 1). As barras são proporcionais à capacidade de cada advogado. Assistentes dão apoio e não entram como autores.</p>`};
   open(head('Redistribuição inteligente','Distribui os prazos abertos para que ninguém fique sobrecarregado')+`<div class="db">
    <div class="seg2" role="group" style="display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:12px">${[['ausencias','Cobrir ausências e sem responsável'],['equilibrar','Equilibrar toda a equipe']].map(([k,t])=>`<button data-rb="${k}" style="border:0;min-height:40px;padding:6px 12px;cursor:pointer;background:${RB.modo===k?'var(--ink)':'var(--card)'};color:${RB.modo===k?'var(--bg)':'var(--ink)'}">${t}</button>`).join('')}</div>
-   <details style="font-size:14px;margin-bottom:10px"><summary style="cursor:pointer;font-weight:500">Como o cálculo decide</summary><ul style="margin:6px 0">
-    <li>Cada função se equilibra dentro dela: prazos de advogado vão para advogados, de assistente para assistentes. Prazos sem dono ou de quem está de férias vão para advogados.</li>
-    <li>Prazos já tratados, aguardando protocolo ou concluídos não se movem.</li>
-    <li>Cada prazo vai para quem fica com a menor carga proporcional à capacidade, com preferência pela mesma área jurídica.</li>
-    <li>Marina e Bruno têm 60% da capacidade, porque também atendem a fila de protocolo nos portais.</li>
-    <li>No modo "Equilibrar", só sai de cada pessoa o que passa de 10% acima da carga justa, começando pelos prazos menos urgentes, para preservar o contexto dos casos críticos.</li></ul></details>
+   <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px;font-size:13px"><div class="card" style="padding:8px 10px"><b>1. Peso</b><br>urgência × tipo de peça</div><div class="card" style="padding:8px 10px"><b>2. Destino</b><br>mesma área e menor carga; peças de peso 9 ficam com quem já conhece o caso</div><div class="card" style="padding:8px 10px"><b>3. Trava</b><br>ninguém passa de 15% acima da média</div></div>
+   <details style="font-size:14px;margin-bottom:10px"><summary style="cursor:pointer;font-weight:500">Regras completas</summary><ul style="margin:6px 0">
+    <li>Marina e Bruno conferem nos autos e protocolam; redigem só 30% (o que for da carteira deles e urgente). Os demais advogados ativos redigem 100%.</li><li>Lívia (férias) não recebe nada; a carteira dela é dividida, primeiro na mesma área (trabalhista) e depois entre os demais. Nunca vai inteira para uma pessoa.</li><li>Ordem: peças mais pesadas primeiro. Destino: mesma área entre quem está abaixo da média; senão, a menor carga de qualquer área. Peças de peso 9 (contestação ou recurso urgente) vão preferencialmente para o responsável do processo ou do cliente.</li><li>Trava: ninguém recebe mais do que 15% acima da carga média proporcional numa rodada.</li><li>Prazos já tratados ou aguardando protocolo não se movem. Assistentes atuam como apoio, não como autores.</li></ul></details>
    <div id="rbBody"></div><div class="err" id="er"></div></div>
    <div class="df"><button class="btn" data-x>Cancelar</button><button class="btn p" id="rbOk">Aplicar redistribuição</button></div>`,()=>{
    draw();
    $('#dlgIn').onclick=e=>{const b=e.target.closest('[data-rb]');if(b){RB.modo=b.dataset.rb;openRebal()}};
    $('#rbOk').onclick=async()=>{if(need())return;if(!isAdv())return $('#er').textContent='Somente advogado ou direção aplica redistribuição.';
     const P=planRebal(RB.modo);if(!P.movs.length)return $('#er').textContent='Nada a mover: a carga já está equilibrada.';
-    await commit('rebalance','EQUIPE',{modo:RB.modo==='ausencias'?'cobrir ausências':'equilibrar equipe',movidos:P.movs.length,lista:P.movs.map(m=>m.slice(0,3))},'Redistribuição inteligente');close();toast(P.movs.length+' prazos redistribuídos · minutas de substabelecimento geradas em Equipe');render()}});
+    await commit('rebalance','EQUIPE',{modo:RB.modo==='ausencias'?'cobrir ausências':'equilibrar equipe',movidos:P.movs.length,lista:P.movs.map(m=>m.slice(0,3)),motivos:P.movs.map(m=>m[5])},'Redistribuição inteligente');close();toast(P.movs.length+' prazos redistribuídos · minutas de substabelecimento geradas em Equipe');render()}});
 }
 
 /* ---------- e-mails ao cliente (simulação) e portal do cliente ---------- */
@@ -1017,8 +1026,30 @@ function portalHTML(cid,preview){
    </div></div>
    <p class="hint" style="margin-top:20px">Ambiente de demonstração com dados fictícios. Em produção, o acesso do cliente teria autenticação própria e veria apenas a sua carteira.</p></div>`;
 }
+/* ---------- chat de atendimento simulado (Portal do Cliente) ---------- */
+const CH={open:false,msgs:[],fila:0,agente:null,fim:false,cid:null,t:null};
+function chatReply(t,cid){const c=CL[cid]||{};const at=Object.values(st.at).filter(a=>a.cliente===cid);const q=t.toLowerCase();
+  if(/prazo/.test(q))return'Seus prazos estão sendo revistos um a um pela equipe, a partir do último registro. A indisponibilidade não suspende prazos automaticamente; se for preciso alguma providência sua, avisamos.';
+  if(/document|anexo|arquivo/.test(q))return'Para documentos com informações restritas, aguarde a indicação do canal seguro. Documentos comuns podem seguir pelo e-mail do seu advogado responsável.';
+  if(/reuni|audi|agenda/.test(q))return'Os compromissos estão sendo confirmados diretamente com cada cliente. Vou registrar seu pedido para o advogado responsável confirmar o horário.';
+  if(/status|andamento|protocolo|solicita/.test(q))return at.length?`Você tem ${at.length} solicitação(ões). A mais recente é ${at[0].id} (“${at[0].assunto}”), situação: ${at[0].status}.`:'Não encontrei solicitações abertas. Posso registrar uma agora mesmo, é só descrever.';
+  if(/segur|vazam|dados/.test(q))return'Até o momento não há confirmação de perda ou exposição de dados. Se isso mudar, você será informado diretamente.';
+  return'Entendi. Vou registrar sua mensagem e o advogado responsável pela sua carteira retorna dentro do prazo do seu perfil de atendimento.'}
+function chatPaint(){const el=$('#chatBox');if(!el)return;
+  el.innerHTML=`<div class="ch-h"><span class="av" style="width:30px;height:30px">${CH.agente?esc(ini(CH.agente)):'GA'}</span><div><b>${CH.agente?esc(CH.agente):'Atendimento Atlas'}</b><div style="font-size:12px;color:#9aa0a8">${CH.fim?'Atendimento encerrado':CH.agente?'online':'fila de espera'}</div></div><button class="ch-x" id="chClose" aria-label="Fechar chat">×</button></div>
+  <div class="ch-b" id="chBody">${CH.fila>0?`<div class="ch-q"><b>Você é o ${CH.fila}º na fila</b><span>Tempo estimado: ${CH.fila*20} s</span><div class="ch-dots"><i></i><i></i><i></i></div></div>`:''}${CH.msgs.map(m=>`<div class="ch-m ${m.me?'me':''}">${esc(m.t)}<small>${m.h}</small></div>`).join('')}${CH.typing?'<div class="ch-m"><span class="ch-dots"><i></i><i></i><i></i></span></div>':''}
+  ${CH.fim&&!CH.nota?`<div class="ch-q"><b>Como foi o atendimento?</b><div class="ch-st">${[1,2,3,4,5].map(n=>`<button data-csat="${n}" aria-label="${n} estrelas">★</button>`).join('')}</div></div>`:''}${CH.nota?`<div class="ch-q"><b>Obrigado pela avaliação: ${'★'.repeat(CH.nota)}</b><span>Ela ajuda na gestão de qualidade do escritório.</span></div>`:''}</div>
+  ${CH.fim?'':`<form class="ch-f" id="chF"><input id="chI" placeholder="${CH.agente?'Escreva sua mensagem':'Aguarde um atendente…'}" ${CH.agente?'':'disabled'} autocomplete="off"><button class="btn p" ${CH.agente?'':'disabled'}>Enviar</button></form>${CH.agente?'<button class="ch-end" id="chEnd">Encerrar atendimento</button>':''}`}`;
+  const b=$('#chBody');b.scrollTop=b.scrollHeight;
+  $('#chClose').onclick=()=>{CH.open=false;$('#chatBox').hidden=true};
+  const f=$('#chF');if(f)f.onsubmit=e=>{e.preventDefault();const t=$('#chI').value.trim();if(!t)return;const h=new Date();CH.msgs.push({me:1,t,h:p2(h.getHours())+':'+p2(h.getMinutes())});CH.typing=1;chatPaint();setTimeout(()=>{CH.typing=0;const h2=new Date();CH.msgs.push({t:chatReply(t,CH.cid),h:p2(h2.getHours())+':'+p2(h2.getMinutes())});chatPaint()},1400)};
+  const en=$('#chEnd');if(en)en.onclick=()=>{CH.fim=true;chatPaint()};
+  el.onclick=async e=>{const s=e.target.closest('[data-csat]');if(s){CH.nota=+s.dataset.csat;const keep=user;if(!user||user.funcao!=='Cliente')user={id:'CLI:'+CH.cid,nome:'Cliente',funcao:'Cliente'};try{await commit('csat','CHAT',{cliente:CH.cid,nota:CH.nota,mensagens:CH.msgs.length},'Avaliação do atendimento por chat (simulado)')}catch(err){}user=keep;chatPaint()}};
+}
+function chatOpen(cid){const box=$('#chatBox');box.hidden=false;CH.open=true;if(CH.cid!==cid){Object.assign(CH,{msgs:[],fila:3,agente:null,fim:false,nota:0,cid});
+  clearInterval(CH.t);CH.t=setInterval(()=>{CH.fila--;if(CH.fila<=0){clearInterval(CH.t);const c=CL[cid]||{};CH.agente=nome(eff(c['ID responsável']));const h=new Date();CH.msgs.push({t:`Olá, ${String(c['Contato corporativo']||'').split(' ')[0]}! Aqui é ${CH.agente}, responsável pela sua carteira. Como posso ajudar?`,h:p2(h.getHours())+':'+p2(h.getMinutes())})}chatPaint()},2500)}chatPaint()}
 function openPortal(cid,preview){
-  const el=$('#cportal');el.innerHTML=portalHTML(cid,preview);el.hidden=false;el.scrollTop=0;
+  const el=$('#cportal');el.innerHTML=portalHTML(cid,preview)+`<button class="ch-fab" id="chFab" aria-label="Abrir chat de atendimento"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2"><path d="M4 5h16v11H8l-4 4z"/></svg><span>Fale conosco</span></button><div class="ch-box" id="chatBox" hidden></div>`;el.hidden=false;el.scrollTop=0;$('#chFab').onclick=()=>chatOpen(cid);
   $('#cpOut').onclick=()=>{if(preview){el.hidden=true;render()}else{user=null;store.set('atlas.user',null);el.hidden=true;setWho();showLogin()}};
   $('#cpNew').onclick=()=>{const c=CL[cid];open(head('Nova solicitação','Sua mensagem será registrada com protocolo e encaminhada ao advogado responsável.')+`<div class="db"><label class="f" for="cpa">Assunto</label><input class="fi" id="cpa"><label class="f" for="cpm">Descrição</label><textarea class="fi" id="cpm"></textarea><p class="hint">Não envie documentos com informações restritas por aqui; seu advogado indicará o canal adequado.</p><div class="err" id="er"></div></div><div class="df"><button class="btn" data-x>Cancelar</button><button class="btn p" id="cpSend">Enviar</button></div>`,()=>{
     $('#cpSend').onclick=async()=>{const as=$('#cpa').value.trim();if(!as)return $('#er').textContent='Informe o assunto.';const keep=user;if(preview)user={id:'CLI:'+cid,nome:c['Contato corporativo'],funcao:'Cliente'};
@@ -1077,7 +1108,7 @@ function openAgenda(id){
 /* ---------- substabelecimentos gerados pela redistribuição ---------- */
 function subsList(){
   const out=[];let n=0;
-  for(const e of log){if(e.tipo!=='rebalance')continue;const g={};
+  for(const e of log){if(e.tipo!=='rebalance'||e.dados.modo==='desfazer')continue;const g={};
     for(const[pid,de,para] of e.dados.lista||[]){if(!de||!E[de]||E[de].funcao!=='Advogado'||!E[para]||E[para].funcao!=='Advogado')continue;const z=tab('Prazos').find(q=>q['ID prazo']===pid);if(!z)continue;const k=de+'>'+para;(g[k]=g[k]||{de,para,prazos:[],procs:new Set()});g[k].prazos.push(pid);g[k].procs.add(z['ID processo'])}
     for(const k in g){n++;const id='SUB-'+String(n).padStart(3,'0');out.push({id,de:g[k].de,para:g[k].para,prazos:g[k].prazos,procs:[...g[k].procs],em:e.ts,assin:(st.subs||{})[id]})}}
   return out;
@@ -1378,7 +1409,7 @@ function render(){
   on('#rtc','click',async()=>{try{await navigator.clipboard.writeText(relTxt());toast('Resumo copiado')}catch(e){toast('Não foi possível copiar')}});
   paintBell();
   {const fp=prazos().filter(x=>x.sit==='Aguardando protocolo').length;$('#bdProt').textContent=fp||'';$('#bdProt').hidden=!fp}
-  on('#rbBtn','click',()=>{if(!need())openRebal()});on('#rbBtn2','click',()=>{if(!need())openRebal()});on('#fqBtn','click',splitQueue);on('#emc','change',e=>{EM.cli=e.target.value;EM.i=0;render()});
+  on('#rbBtn','click',()=>{if(!need())openRebal()});on('#rbUndo','click',async()=>{if(need())return;if(!isAdv())return toast('Somente advogado ou direção.');const lr=log.filter(e=>e.tipo==='rebalance'&&e.dados.modo!=='desfazer').pop();if(!lr)return;await commit('rebalance','EQUIPE',{modo:'desfazer',movidos:lr.dados.lista.length,lista:lr.dados.lista.map(([id,de,para])=>[id,para,de])},'Desfeita a redistribuição de '+fdt(new Date(lr.ts)));toast('Redistribuição desfeita');render()});on('#rbBtn2','click',()=>{if(!need())openRebal()});on('#fqBtn','click',splitQueue);on('#emc','change',e=>{EM.cli=e.target.value;EM.i=0;render()});
   on('#rcli','change',e=>{RC.cli=e.target.value;render()});on('#rcp','click',()=>{try{window.print()}catch(e){}});
   on('#ppet','change',e=>{PF2.pet=e.target.value;render()});
   on('#q','input',e=>{F.q=e.target.value;F.pg=0;clearTimeout(on.t);on.t=setTimeout(()=>{render();const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length)},250)});
